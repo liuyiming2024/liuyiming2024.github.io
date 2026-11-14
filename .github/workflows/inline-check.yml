@@ -29,3 +29,5 @@ jobs:
         run: python3 scripts/inline-assets.py --check
       - name: fx-plus 与 Cloud 上游一致
         run: python3 scripts/inline-assets.py --check-upstream
+      - name: 档案入口仍是「默认隐藏 + 只认站长」
+        run: python3 scripts/check-archive-entry.py

@@ -640,22 +640,24 @@ body.dark .dropdown {
 <div class="foot">
   <div>项目主页 · 由 GitHub Pages 托管</div>
   <div style="margin-top:4px">本站无外部依赖，离线亦可直接查看</div>
-  <!-- ENTRY-ARCHIVE：隐蔽触发点。连点这一行 5 次（或按 Ctrl+Shift+A）唤出入口。
+  <!-- ENTRY-ARCHIVE：隐蔽触发点。连点这一行 5 次（或按 Ctrl+Shift+A）
+       会向服务端复核一次身份；若当前登录者是站长，入口才出现。
        它本身不带任何文字提示 —— 入口的意义就在于"别人不知道它在"。 -->
   <div id="footGate" style="margin-top:4px;cursor:default;user-select:none"
        title="项目主页 · 由 GitHub Pages 托管">·</div>
 </div>
 
-<!-- ENTRY-ARCHIVE：私有项目入口按钮。默认不存在于页面结构里，
-     由 JS 在口令通过后动态插入。
+<!-- ENTRY-ARCHIVE：档案入口按钮。默认不存在于页面结构里，
+     由 JS 在服务端确认「当前登录者是站长」后才动态插入。
 
-     ⚠ Q-Chat-S-126：这个入口指向的是**私有项目**。
-       主页是公开静态页，所以：
-         · 按钮默认不在 DOM 里（查看源码也看不到入口链接）
+     ⚠ Q-Chat-S-126：主页是公开静态页，所以：
+         · 按钮默认不在 DOM 里（查看源码看不到这个 <a>）
          · 触发点是页脚一个无文字的「·」，不带任何提示
-       这是"隐蔽"不是"加密" —— 口令哈希只存在站长本机 localStorage，
-       真正的鉴权在那边自己再做一次。
-       要说清：它能挡住顺手点进来的人，挡不住专门翻源码的人。 -->
+       这是"隐蔽"不是"加密" —— 跳转地址写在下面的脚本里，
+       翻源码当然能找到；公开仓库里不可能藏住一个 URL，也不该假装能。
+       **真正的门在 Archive 那边，它自己会再鉴一次**
+       （两道门独立，不能因为主页验过就跳过）。
+       详见 scripts/check-archive-entry.py 钉死的那几条不变式。 -->
 <div id="archiveSlot"></div>
 
 <!-- Q-Site-S-122：全站统一身份服务。所有项目引用这同一份，
@@ -680,42 +682,41 @@ body.dark .dropdown {
 })();
 
 /* ============================================================
-   ENTRY-ARCHIVE：档案入口（默认隐藏）
+   ENTRY-ARCHIVE：档案入口（默认隐藏 / 鉴定为站长后才出现）
    ------------------------------------------------------------
-   站长要求：主页那个入口默认隐藏，鉴定为站长后才出现，点了跳 Archive。
+   站长要求：主页上最多加一个默认隐藏的按钮，鉴定为站长后才显示，
+   点击跳 Archive；Archive 自己再鉴一次。
 
-   ⚠⚠ 必须说清的三件事，否则会误以为这层是安全措施：
-   ① 这里是**公开仓库**。所以页面里**不能出现任何密钥、口令、明文或哈希**——
-      写了就等于公开。口令哈希只存站长自己浏览器的 localStorage，
-      换设备 / 清数据后需要重新设置（这是代价，也是它不进公开库的理由）。
-   ② 主页这层只做到「不显眼 + 本地口令」，**不是真正的鉴权**。
-      纯静态页没有任何服务端，绕过它不需要什么技术。
-      **真正的门在 Archive 那边，必须自己再鉴一次** ——
-      两道门各自独立，不能因为主页验过就跳过（这跟 Chat 的两级鉴权同源）。
-   ③ 忘了口令没有找回途径（没有服务端可问）。这是刻意的：
-      有找回途径就意味着某处存着能还原的东西，那就又成了可泄露的 secret。
+   ⚠⚠ 三件必须说清的事，否则会误以为这层是安全措施：
+
+   ① 这里是**公开仓库**，页面里不能出现任何密钥、口令、明文或哈希 ——
+      写了就等于公开。所以判定走全站统一身份服务
+      （assets/identity.js 的 SiteIdentity，服务端 whoami 返回 role），
+      **不再用早期那套「本机口令 + localStorage 存 SHA-256」**：
+      那套任何人在自己浏览器连点 5 次就能自己设一个口令把入口造出来，
+      与「鉴定为站长」根本不是一回事；而且换设备要重设、忘了没法找回。
+      那套机制已于 2026-11-14 移除，旧的 localStorage key 不再被读取。
+
+   ② 主页这层只决定「要不要显示这个按钮」，**不是闸门**。
+      纯静态页没有服务端，改 DOM / 翻源码都能看到跳转地址 ——
+      这不是漏洞。真正的门在 Archive 那边：boot() 先调 profile_list()，
+      服务端 acl_require('site.profile')，没权限一个字都不渲染。
+      两道门各自独立，不能因为主页验过就跳过（跟 Chat 两级鉴权同源）。
+
+   ③ Archive 用的是自己的会话（js/sb.js 的 archive.token），
+      与主页统一身份不是同一份令牌。所以站长从主页点进去**仍要登录一次** ——
+      这是刻意的，正是「第二道门」，不是 bug。
+
+   为什么不加载时就按身份显隐？主页其它导航链接刻意不做显隐，
+   因为身份是异步拿到的，会出现「明明登录了却不显示」。
+   这里不同：按钮本来就不存在，等 whoami 的 Promise 回来再决定插不插，
+   不存在「已有链接被藏起来」的时序问题。
    ============================================================ */
 (function () {
   var ARCHIVE_URL = 'https://liuyiming2024.github.io/Archive/';
-  var HASH_KEY = 'archive_gate_hash';
   var gate = document.getElementById('footGate');
   var slot = document.getElementById('archiveSlot');
   if (!gate || !slot) return;
-
-  function sha256(text) {
-    if (window.crypto && crypto.subtle && crypto.subtle.digest) {
-      return crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
-        .then(function (buf) {
-          return Array.prototype.map.call(new Uint8Array(buf), function (b) {
-            return ('0' + b.toString(16)).slice(-2);
-          }).join('');
-        });
-    }
-    /* Web Crypto 只在 https / localhost 下可用（file:// 下为 undefined）。
-       拿不到就不能安全地存口令 —— 此时**明确提示并停手**，
-       不要退回自己写的哈希：自造哈希看着能用，实际等于明文存口令。 */
-    return Promise.reject(new Error('no-webcrypto'));
-  }
 
   function showEntry() {
     if (document.getElementById('btnArchive')) return;
@@ -731,55 +732,51 @@ body.dark .dropdown {
     slot.appendChild(a);
   }
 
-  function ask(promptText, isPassword) {
-    return new Promise(function (resolve) {
-      var v = window.prompt(promptText);
-      resolve(v);
+  /* 退出 / 会话失效时必须把按钮摘掉，否则「鉴定为站长后才显示」
+     会变成「曾经是站长就一直显示」。 */
+  function hideEntry() {
+    var a = document.getElementById('btnArchive');
+    if (a && a.parentNode) a.parentNode.removeChild(a);
+  }
+
+  function isOwner(st) { return !!(st && st.ok && st.role === 'owner'); }
+
+  /* 只信服务端 whoami 的返回。非站长 / 未登录 / 断网一律静默 ——
+     弹一句「没权限」等于向对方确认了入口确实存在。 */
+  function decide(force) {
+    var SI = window.SiteIdentity;
+    if (!SI) { hideEntry(); return; }   /* 身份服务没加载 → 不显示（fail closed） */
+    var p = force ? SI.whoami(true) : SI.ready;
+    Promise.resolve(p).then(function (st) {
+      if (isOwner(st)) showEntry(); else hideEntry();
+    }).catch(function () { hideEntry(); });
+  }
+
+  /* 页面加载：身份就绪后自动判定。此刻 DOM 里还没有按钮（默认隐藏）。 */
+  decide(false);
+
+  /* 身份变化（登录 / 退出 / 会话失效）同步显隐。
+     ⚠ 这里只消费已经拿到的 state，绝不再调 whoami ——
+       否则会形成 whoami → emit → whoami 的递归。 */
+  if (window.SiteIdentity && window.SiteIdentity.onChange) {
+    window.SiteIdentity.onChange(function (st) {
+      if (isOwner(st)) showEntry(); else hideEntry();
     });
   }
 
-  function setup() {
-    alert('首次使用档案入口，需要设置一个本机口令。\n\n'
-      + '· 这个口令只保存在你这台设备的浏览器里，不会上传到任何地方\n'
-      + '· 换设备或清除浏览器数据后需要重新设置\n'
-      + '· 忘了无法找回（没有服务端可问，这是刻意的）');
-    var p1 = ask('设置档案入口口令（至少 6 位）：');
-    if (!p1 || p1.length < 6) { alert('口令太短，已取消'); return; }
-    var p2 = ask('再输入一次确认：');
-    if (p1 !== p2) { alert('两次不一致，已取消'); return; }
-    sha256(p1).then(function (h) {
-      localStorage.setItem(HASH_KEY, h);
-      alert('已设置。以后用这个口令唤出入口。');
-      showEntry();
-    }).catch(function () { alert('当前环境不支持安全存储（需 https），已取消'); });
-  }
-
-  function unlock() {
-    var saved = localStorage.getItem(HASH_KEY);
-    if (!saved) { setup(); return; }
-    var v = ask('档案入口口令：');
-    if (!v) return;
-    sha256(v).then(function (h) {
-      if (h === saved) {
-        showEntry();
-      } else {
-        /* 不对就只是"不出现"，不提示哪里错了 ——
-           提示"口令错误"等于确认了入口存在。 */
-      }
-    }).catch(function () { alert('当前环境不支持安全存储（需 https）'); });
-  }
-
+  /* 隐蔽触发 = 强制向服务端复核一次身份（刚登录/刚退出时不用刷新整页）。
+     不再弹任何口令框。 */
   var taps = 0, tapTimer = null;
   gate.addEventListener('click', function () {
     taps++;
     clearTimeout(tapTimer);
     tapTimer = setTimeout(function () { taps = 0; }, 1500);
-    if (taps >= 5) { taps = 0; unlock(); }
+    if (taps >= 5) { taps = 0; decide(true); }
   });
 
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey && e.shiftKey && (e.key === 'A' || e.key === 'a')) {
-      e.preventDefault(); unlock();
+      e.preventDefault(); decide(true);
     }
   });
 })();
