@@ -40,3 +40,17 @@ fx-plus 两块照常由脚本管理。
 `account.html` / `perm.html` / `site.html` / `login.html` /
 `docs/index.html` / `index.html` 里 `@inline` 标记之外的
 `<style>` 与 `<script>` 是页面自己的业务逻辑，保持原样。
+
+## 档案入口（`index.html` 专属）
+
+页脚那个无文字的「·」是隐蔽触发点。它**不是一道安全门**：
+
+- 按钮默认不在 DOM 里，只有 `SiteIdentity` 从服务端 `whoami` 拿回
+  `role === 'owner'` 时才动态插入；退出登录立即移除。
+- 连点 5 次 / `Ctrl+Shift+A` 只是「强制复核一次身份」，不弹任何口令框。
+  早期那套本机口令已移除 —— 它让任何人都能自己造出入口。
+- 跳转地址写在脚本里，翻源码能找到；公开仓库藏不住 URL，也没必要假装能。
+  **真正的闸门在 Archive**：`profile_list()` 里的 `acl_require('site.profile')`，
+  没权限一个字都不渲染。两道门独立，Archive 用自己的会话，进去还要再登录一次。
+
+不变式由 `scripts/check-archive-entry.py` 钉死，挂在 `inline-check.yml` 里。
