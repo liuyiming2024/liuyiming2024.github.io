@@ -33,6 +33,11 @@
   a{color:#3b7ff2}
   .hint{margin-top:14px;font-size:13px;color:#8c8c8c;line-height:1.7}
 
+
+
+</style>
+<!-- @inline assets/fx-plus.css -->
+<style>
 /* FX-PLUS-BEGIN */
 /* ==========================================================================
    fx-plus.css · 视觉效果增强
@@ -276,8 +281,8 @@ body.dark .dropdown {
   .dropdown { animation: none; }
 }
 /* FX-PLUS-END */
-
 </style>
+<!-- /@inline -->
 </head>
 <body>
 <div class="box">
@@ -380,7 +385,9 @@ function show(href) {
 
 try { go(); } catch (e) { fallback('./'); }
 </script>
+<!-- @inline assets/fx-plus.js -->
 <script>
+/* FX-PLUS-JS-BEGIN */
 /* ==========================================================================
    fx-plus.js · 为 fx-plus.css 注入效果所需 DOM
    引用自样式库：liuyiming2024/css_effect_map_collection
@@ -449,7 +456,8 @@ try { go(); } catch (e) { fallback('./'); }
     for (var i = 0; i < cards.length; i++) cards[i].classList.add("corner-box");
   }
 })();
-
+/* FX-PLUS-JS-END */
 </script>
+<!-- /@inline -->
 </body>
 </html>

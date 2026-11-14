@@ -9,8 +9,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>站点设置 · 全站统一账号</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233b7ff2'/%3E%3Cpath d='M8 11h16M8 16h11' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<!-- @inline assets/style.css -->
 <style>
-/* __INLINED__ 由 assets/style.css 生成，勿手改；改样式请改源文件后重跑 inline-css.py */
+/* __INLINED__ 由 assets/style.css 生成，勿手改；改样式请改源文件后重跑 scripts/inline-assets.py */
 /* ==================================================================
  * 个人主页样式 —— 无外部依赖，全部使用系统字体
  * ================================================================== */
@@ -210,6 +211,7 @@ body.dark .card-src:hover { background: rgba(255,255,255,.08); }
 .card-src .ic { width: 14px; height: 14px; }
 .card:hover { transform: translateY(-2px); }
 </style>
+<!-- /@inline -->
 <style>
   .pm-wrap { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; }
   .pm-card { background: var(--panel); border: 1px solid var(--border);
@@ -262,6 +264,11 @@ body.dark .card-src:hover { background: rgba(255,255,255,.08); }
   .gate a { color: var(--brand); }
   .acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 
+
+
+</style>
+<!-- @inline assets/fx-plus.css -->
+<style>
 /* FX-PLUS-BEGIN */
 /* ==========================================================================
    fx-plus.css · 视觉效果增强
@@ -505,8 +512,8 @@ body.dark .dropdown {
   .dropdown { animation: none; }
 }
 /* FX-PLUS-END */
-
 </style>
+<!-- /@inline -->
 </head>
 <body>
 
@@ -774,7 +781,9 @@ body.dark .dropdown {
   SI.mount($('acctHost'));
 })();
 </script>
+<!-- @inline assets/fx-plus.js -->
 <script>
+/* FX-PLUS-JS-BEGIN */
 /* ==========================================================================
    fx-plus.js · 为 fx-plus.css 注入效果所需 DOM
    引用自样式库：liuyiming2024/css_effect_map_collection
@@ -843,7 +852,8 @@ body.dark .dropdown {
     for (var i = 0; i < cards.length; i++) cards[i].classList.add("corner-box");
   }
 })();
-
+/* FX-PLUS-JS-END */
 </script>
+<!-- /@inline -->
 </body>
 </html>

@@ -1,0 +1,31 @@
+name: 内联公共层一致性
+
+# 主页刻意把 CSS/JS 内联进 HTML（见 scripts/inline-assets.py 的说明），
+# 但"内联"不等于"每个页面手改一遍"：三个 assets 源文件才是唯一来源。
+# 这里挡住两类漂移：
+#   1. 改了源文件忘了重跑脚本   → --check 红
+#   2. 手改了某个页面的内联块   → --check 红
+#   3. Cloud 那套 fx-plus 改了，主页没跟上 → --check-upstream 红
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: 内联块与源文件一致
+        run: python3 scripts/inline-assets.py --check
+      - name: fx-plus 与 Cloud 上游一致
+        run: python3 scripts/inline-assets.py --check-upstream
