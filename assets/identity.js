@@ -19,7 +19,7 @@
  * 各项目不实现登录，只**调用**它。
  *
  * ── 同源是前提 ──────────────────────────────────────────────────
- * 主页与各项目（/Chat/、/Archive/）同属 liuyiming2024.github.io，
+ * 主页与各项目（/Chat/、/Code/、/Cloud/）同属 liuyiming2024.github.io，
  * localStorage 按 origin 共享，所以令牌一处写入、处处可读。
  * 不需要 iframe、不需要 postMessage、不需要跨域桥接。
  *
