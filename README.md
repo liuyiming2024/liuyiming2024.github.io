@@ -34,12 +34,6 @@ python3 scripts/inline-assets.py --check    # 只校验（CI 也跑这个）
 
 `404.html` 是特例：用自己的精简 CSS，不内联 `assets/style.css`，fx-plus 两块照常由脚本管理。`@inline` 标记之外的 `<style>` 与 `<script>` 是各页面专属业务逻辑。
 
-## 档案入口
-
-`index.html` 页脚那个无文字的「·」是隐蔽触发点，**不是安全门**：按钮默认不在 DOM 里，只在 `SiteIdentity` 从服务端确认 `role === 'owner'` 时动态插入，退出登录立即移除；连点 5 次或 `Ctrl+Shift+A` 只是强制复核一次身份。跳转地址写在脚本里，公开仓库藏不住 URL，真正的闸门在目标侧自己的会话与鉴权，两道门独立。不变式由 `scripts/check-archive-entry.py` 钉死，挂在 `inline-check.yml` 里。
-
-> 待处理：当前 `ARCHIVE_URL` 指向的 `Archive` 仓库已清空并列入待删，入口需改指主站内账号/站点页或新归档位置。
-
 ## 约定与许可
 
 - 新增项目在 `index.html` 的卡片区加一张卡，不在文末追加补记；README 只维护总表。
