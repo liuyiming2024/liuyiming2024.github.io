@@ -4,7 +4,7 @@
  * ==================================================================
  *
  * 位置：https://liuyiming2024.github.io/assets/identity.js
- * 所有项目（Chat / Archive / Code / 主页）都引用**这同一份**。
+ * 所有项目（Chat / Cloud / Code / 主页）都引用**这同一份**。
  *
  * ── 为什么它是"服务"而不是"一个页面上的脚本" ──────────────────
  * 之前每个项目各自实现登录，问题不是重复劳动，而是**必然漂移**：
@@ -226,7 +226,7 @@
   /**
    * 判定某个用户有没有某项跨项目权限。
    *
-   * @param perm  权限条目，如 'drive.use'、'archive.read'、'code.run'
+   * @param perm  权限条目，如 'drive.use'、'code.run'
    * @param user  用户 id（uuid）。不传=判定自己
    * @returns Promise<'ok'|'denied'|'banned'|'unknown'|'no_user'>
    *
