@@ -326,13 +326,12 @@ body.dark .dropdown {
 ================================================================ */
 
 /* 小写 → 真实路径。值必须与仓库实际大小写完全一致，否则白跳一次。 */
+/* 已清空 / 不存在的路径不再纠正：把人送到一个空页面比不跳更糟。
+   archive（人物档案）、tool（私有库无 Pages）、site（无此目录）已移除。 */
 var MAP = {
   'chat':    'Chat',
   'code':    'Code',
-  'archive': 'Archive',
-  'assets':  'assets',
-  'tool':    'Tool',
-  'site':    'site'
+  'assets':  'assets'
 };
 
 function go() {
