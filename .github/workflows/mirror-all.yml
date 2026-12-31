@@ -7,9 +7,36 @@ name: 全库 Gitee 镜像（总控）
 # 触发口径（2026-12-31 站长定）：不自动同步、不定时乱扫。
 # 只在维护者 push 之后手动触发一次，密集提交也只推最后一次，
 # 避免短时间内多次全量扫描。
+#
+# 带 inputs 的总控，像一个可调用的镜像 API：想推哪个仓、按什么模式推，
+# 都由调用方在 dispatch 时给，不再靠改文件当开关。
+#   repos=留空(全部) / 逗号分隔 / * 通配；mode=diff|force|dry；exclude=排除通配
+# 也可直接走 REST：
+#   POST /actions/workflows/mirror-all.yml/dispatches
+#   {"ref":"main","inputs":{"repos":"Tool","mode":"diff"}}
 
 on:
   workflow_dispatch:
+    inputs:
+      repos:
+        description: '只推这些仓（逗号分隔，支持 * 通配；留空=全部）'
+        required: false
+        default: ''
+        type: string
+      exclude:
+        description: '排除通配（逗号分隔）'
+        required: false
+        default: 'to-delete-*'
+        type: string
+      mode:
+        description: 'diff=哈希一致则跳过 / force=忽略差值全推 / dry=只报告不推'
+        required: false
+        default: 'diff'
+        type: choice
+        options:
+          - diff
+          - force
+          - dry
 
 permissions:
   contents: read
@@ -33,4 +60,7 @@ jobs:
           MIRROR_PAT: ${{ secrets.MIRROR_PAT }}
           GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
           GITEE_USERNAME: ${{ secrets.GITEE_USERNAME }}
+          INPUT_REPOS: ${{ inputs.repos }}
+          INPUT_EXCLUDE: ${{ inputs.exclude }}
+          INPUT_MODE: ${{ inputs.mode }}
         run: python3 .github/scripts/mirror-all.py
