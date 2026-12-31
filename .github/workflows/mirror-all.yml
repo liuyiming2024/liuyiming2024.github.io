@@ -3,17 +3,13 @@ name: 全库 Gitee 镜像（总控）
 # 集中式镜像：遍历账号下所有仓库，署名统一后 --mirror 推到 Gitee。
 # 以后新建仓库会被自动枚举到，不用再复制脚本、不用再逐仓配凭据。
 # 各仓自己那份 sync-to-gitee.yml 已于 2026-12-30 删除。
+#
+# 触发口径（2026-12-31 站长定）：不自动同步、不定时乱扫。
+# 只在维护者 push 之后手动触发一次，密集提交也只推最后一次，
+# 避免短时间内多次全量扫描。
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/scripts/mirror-all.py'
-      - '.github/workflows/mirror-all.yml'
   workflow_dispatch:
-  schedule:
-    # 每 6 小时一次，避开整点
-    - cron: '23 */6 * * *'
 
 permissions:
   contents: read
