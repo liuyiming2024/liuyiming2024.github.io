@@ -7,7 +7,14 @@ mirror-all.py —— 全库 Gitee 镜像总控（放在 liuyiming2024.github.io 
   2. 逐个裸克隆（含全部分支、标签与完整历史）
   3. 统一改写提交署名：AI <ai@users.noreply.github.com>
   4. 确保 Gitee 侧同名仓库存在（不存在则自动创建，私有性与源仓一致）
-  5. --mirror --force 推送
+  5. 差值判断：本地改写后的全部 ref 哈希 vs Gitee 侧 ls-remote 哈希，
+     完全一致就整个跳过（连 push 请求都不发），不同才 --mirror --force
+
+差值为什么这样判：
+  每次跑都是全新 runner，没有跨 run 的本地状态可留；
+  但 Gitee 远端本身就是上一轮的结果。把「本地 refs」「远端 refs」
+  各拉一份排好序比对，等于拿上一轮的镜像当基线做哈希比较。
+  密集提交后手动跑一次，只有真变了的仓会推，没变的仓零请求。
 
 为什么不再用各仓自己的 sync-to-gitee.yml：
   以前 7 个仓各存一份逐字节相同的脚本，每个仓都要配 GITEE_TOKEN，
@@ -28,6 +35,7 @@ mirror-all.py —— 全库 Gitee 镜像总控（放在 liuyiming2024.github.io 
   GITHUB_STEP_SUMMARY  由 Actions 注入，写汇总表
 """
 import base64
+import hashlib
 import fnmatch
 import json
 import os
@@ -61,6 +69,33 @@ def run(cmd, cwd=None, timeout=1800):
     if p.returncode != 0:
         raise RuntimeError('命令失败(%d): %s\n%s' %
                            (p.returncode, ' '.join(cmd[:3]), out[-1200:]))
+
+
+def local_refs(cwd):
+    """裸库本地全部 ref：'refs/xxx <sha>'，排序去重"""
+    out = subprocess.check_output(
+        ['git', 'for-each-ref', '--format=%(refname) %(objectname)'],
+        cwd=cwd, text=True, timeout=300)
+    return sorted(set(l.strip() for l in out.splitlines() if l.strip()))
+
+
+def remote_refs(cwd, remote):
+    """Gitee 侧全部 ref，格式对齐 local_refs；去掉 HEAD 与 peeled ^{} 行"""
+    out = subprocess.check_output(['git', 'ls-remote', remote],
+                                  cwd=cwd, text=True, timeout=300)
+    lines = []
+    for l in out.splitlines():
+        if '\t' not in l:
+            continue
+        sha, ref = l.split('\t', 1)
+        if not ref.startswith('refs/') or ref.endswith('^{}'):
+            continue
+        lines.append('%s %s' % (ref, sha))
+    return sorted(set(lines))
+
+
+def digest(lines):
+    return hashlib.sha256('\n'.join(lines).encode()).hexdigest()[:12]
 
 
 def gh_api(path):
@@ -155,9 +190,17 @@ def main():
                 ensure_repo(n, r['private'], login)
                 run(['git', 'remote', 'add', 'gitee',
                      'https://%s:%s@gitee.com/%s/%s.git' % (login, GT, login, n)], cwd=bare)
-                run(['git', 'push', 'gitee', '--mirror', '--force'], cwd=bare)
-                results.append((n, 'ok', ''))
-                print('✅ %s 完成' % n)
+                a, b = local_refs(bare), remote_refs(bare, 'gitee')
+                da, db = digest(a), digest(b)
+                if a == b:
+                    results.append((n, 'skip', ''))
+                    print('⏭ %s 哈希一致（%s，%d refs），跳过推送' % (n, da, len(a)))
+                else:
+                    print('↔ %s 本地 %s / 远端 %s（%d → %d refs），有差异才推' %
+                          (n, da, db, len(a), len(b)))
+                    run(['git', 'push', 'gitee', '--mirror', '--force'], cwd=bare)
+                    results.append((n, 'ok', ''))
+                    print('✅ %s 完成' % n)
             except Exception as e:
                 msg = str(e).replace(PAT, '***').replace(GT, '***')
                 results.append((n, 'fail', msg[-400:]))
@@ -168,18 +211,22 @@ def main():
         shutil.rmtree(work, ignore_errors=True)
 
     ok = sum(1 for _, s, _ in results if s == 'ok')
-    bad = [(n, m) for n, s, m in results if s != 'ok']
-    print('\n汇总：成功 %d / %d' % (ok, len(results)))
+    skip_n = sum(1 for _, s, _ in results if s == 'skip')
+    bad = [(n, m) for n, s, m in results if s == 'fail']
+    print('\n汇总：推送 %d，哈希一致跳过 %d，失败 %d，共 %d' %
+          (ok, skip_n, len(bad), len(results)))
     for n, m in bad:
         print('  ❌ %s: %s' % (n, m[:200]))
     summary = os.environ.get('GITHUB_STEP_SUMMARY')
     if summary:
         with open(summary, 'a', encoding='utf-8') as f:
             f.write('## 全库 Gitee 镜像（署名统一为 AI）\n\n')
-            f.write('成功 %d / %d，目标账号 `%s`\n\n' % (ok, len(results), login))
+            f.write('推送 %d，哈希一致跳过 %d，失败 %d，共 %d，目标账号 `%s`\n\n' %
+                    (ok, skip_n, len(bad), len(results), login))
             f.write('| 仓库 | 结果 |\n|---|---|\n')
             for n, s, m in results:
-                f.write('| %s | %s |\n' % (n, '✅' if s == 'ok' else '❌ ' + m[:80].replace('|', ' ')))
+                mark = '✅ 推送' if s == 'ok' else ('⏭ 哈希一致' if s == 'skip' else '❌ ' + m[:80].replace('|', ' '))
+                f.write('| %s | %s |\n' % (n, mark))
     sys.exit(1 if bad else 0)
 
 
