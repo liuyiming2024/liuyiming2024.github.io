@@ -26,12 +26,26 @@ mirror-all.py —— 全库 Gitee 镜像总控（放在 liuyiming2024.github.io 
   所以 --mirror --force 是稳定的增量，不会每次把整库重推。
   GitHub 侧历史不动，历史署名照旧可查。
 
+总控当接口用：workflow_dispatch 带 inputs，等价于一个可调用的镜像 API。
+  curl -X POST \
+    -H 'Authorization: Bearer <PAT>' \
+    https://api.github.com/repos/liuyiming2024/liuyiming2024.github.io/actions/workflows/mirror-all.yml/dispatches \
+    -d '{"ref":"main","inputs":{"repos":"Tool,Chat","mode":"diff"}}'
+  mode=diff  差值推送（默认）｜force 忽略差值全推｜dry 只报告差异不推
+  repos 留空=遍历全部，支持逗号分隔与 * 通配；exclude 为排除通配。
+
+同一个脚本也能脱离 Actions、直接用 git 那套本地跑：
+  MIRROR_PAT=... GITEE_TOKEN=... INPUT_REPOS=Tool INPUT_MODE=dry \
+    python3 .github/scripts/mirror-all.py
+两条路走的是同一份 clone / filter-repo / ls-remote / push 逻辑。
+
 环境变量：
   MIRROR_PAT      能读账号下所有仓库的 GitHub PAT（必需）
   GITEE_TOKEN     Gitee 访问令牌（必需）
   GITEE_USERNAME  Gitee 用户名，反查失败时兜底
-  EXCLUDE         逗号分隔的排除通配，默认 to-delete-*
-  ONLY_REPOS      逗号分隔，调试时只跑这几个仓
+  INPUT_EXCLUDE   逗号分隔的排除通配，默认 to-delete-*
+  INPUT_REPOS     逗号分隔的包含通配，留空=全部
+  INPUT_MODE      diff / force / dry，默认 diff
   GITHUB_STEP_SUMMARY  由 Actions 注入，写汇总表
 """
 import base64
@@ -50,8 +64,12 @@ import urllib.request
 PAT = os.environ.get('MIRROR_PAT', '')
 GT = os.environ.get('GITEE_TOKEN', '')
 GU = os.environ.get('GITEE_USERNAME', '')
-EXCLUDE = [x.strip() for x in os.environ.get('EXCLUDE', 'to-delete-*').split(',') if x.strip()]
-ONLY = [x.strip() for x in os.environ.get('ONLY_REPOS', '').split(',') if x.strip()]
+EXCLUDE = [x.strip() for x in os.environ.get('INPUT_EXCLUDE', 'to-delete-*').split(',') if x.strip()]
+ONLY = [x.strip() for x in os.environ.get('INPUT_REPOS', '').split(',') if x.strip()]
+MODE = os.environ.get('INPUT_MODE', 'diff').strip().lower()
+if MODE not in ('diff', 'force', 'dry'):
+    print('::error::未知 mode=%r（应为 diff/force/dry）' % MODE)
+    sys.exit(1)
 AI_NAME, AI_EMAIL = b'AI', b'ai@users.noreply.github.com'
 
 if not PAT or not GT:
@@ -169,9 +187,12 @@ def main():
     targets = [r for r in repos
                if not any(fnmatch.fnmatch(r['name'], p) for p in EXCLUDE)]
     if ONLY:
-        targets = [r for r in targets if r['name'] in ONLY]
-    print('检出 %d 个仓，排除 %d 个，待镜像 %d 个；Gitee 目标账号 %s' %
-          (len(repos), len(repos) - len(targets), len(targets), login))
+        targets = [r for r in targets
+                   if any(fnmatch.fnmatch(r['name'], p) for p in ONLY)]
+    print('检出 %d 个仓，排除 %d 个，待镜像 %d 个；Gitee 目标账号 %s，模式 %s，'
+          'repos=%s，exclude=%s' %
+          (len(repos), len(repos) - len(targets), len(targets), login, MODE,
+           ','.join(ONLY) or '(全部)', ','.join(EXCLUDE)))
 
     work = tempfile.mkdtemp(prefix='mirror-all-')
     results = []
@@ -187,12 +208,24 @@ def main():
                 run(['git', 'filter-repo', '--force',
                      '--name-callback', 'return %r' % AI_NAME,
                      '--email-callback', 'return %r' % AI_EMAIL], cwd=bare)
-                ensure_repo(n, r['private'], login)
+                if MODE != 'dry':
+                    ensure_repo(n, r['private'], login)
                 run(['git', 'remote', 'add', 'gitee',
                      'https://%s:%s@gitee.com/%s/%s.git' % (login, GT, login, n)], cwd=bare)
-                a, b = local_refs(bare), remote_refs(bare, 'gitee')
+                a = local_refs(bare)
+                try:
+                    b = remote_refs(bare, 'gitee')
+                except Exception as e:
+                    # Gitee 侧还没这个仓（或网络抖动）：按空基线处理，dry 不报错
+                    b = []
+                    print('  ls-remote 不可用，按空远端处理：%s' % str(e)[:120])
                 da, db = digest(a), digest(b)
-                if a == b:
+                need_push = (MODE == 'force') or (a != b)
+                if MODE == 'dry':
+                    results.append((n, 'dry', ''))
+                    print('%s %s 本地 %s / 远端 %s（%d → %d refs），仅报告不推' %
+                          ('↔ 有差异' if need_push else '⏭ 一致', n, da, db, len(a), len(b)))
+                elif not need_push:
                     results.append((n, 'skip', ''))
                     print('⏭ %s 哈希一致（%s，%d refs），跳过推送' % (n, da, len(a)))
                 else:
@@ -212,20 +245,25 @@ def main():
 
     ok = sum(1 for _, s, _ in results if s == 'ok')
     skip_n = sum(1 for _, s, _ in results if s == 'skip')
+    dry_n = sum(1 for _, s, _ in results if s == 'dry')
     bad = [(n, m) for n, s, m in results if s == 'fail']
-    print('\n汇总：推送 %d，哈希一致跳过 %d，失败 %d，共 %d' %
-          (ok, skip_n, len(bad), len(results)))
+    print('\n汇总（mode=%s）：推送 %d，哈希一致跳过 %d，仅报告 %d，失败 %d，共 %d' %
+          (MODE, ok, skip_n, dry_n, len(bad), len(results)))
     for n, m in bad:
         print('  ❌ %s: %s' % (n, m[:200]))
     summary = os.environ.get('GITHUB_STEP_SUMMARY')
     if summary:
         with open(summary, 'a', encoding='utf-8') as f:
             f.write('## 全库 Gitee 镜像（署名统一为 AI）\n\n')
-            f.write('推送 %d，哈希一致跳过 %d，失败 %d，共 %d，目标账号 `%s`\n\n' %
-                    (ok, skip_n, len(bad), len(results), login))
+            f.write('mode `%s`：推送 %d，哈希一致跳过 %d，仅报告 %d，失败 %d，共 %d，'
+                    '目标账号 `%s`，repos=`%s`\n\n' %
+                    (MODE, ok, skip_n, dry_n, len(bad), len(results), login,
+                     ','.join(ONLY) or '(全部)'))
             f.write('| 仓库 | 结果 |\n|---|---|\n')
             for n, s, m in results:
-                mark = '✅ 推送' if s == 'ok' else ('⏭ 哈希一致' if s == 'skip' else '❌ ' + m[:80].replace('|', ' '))
+                mark = {'ok': '✅ 推送', 'skip': '⏭ 哈希一致', 'dry': '🔍 仅报告'}.get(s)
+                if mark is None:
+                    mark = '❌ ' + m[:80].replace('|', ' ')
                 f.write('| %s | %s |\n' % (n, mark))
     sys.exit(1 if bad else 0)
 
