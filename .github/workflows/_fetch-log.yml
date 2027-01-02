@@ -19,20 +19,24 @@ jobs:
           hd={'Authorization':'token '+GH,'Accept':'application/vnd.github+json','User-Agent':'yuanbao'}
           with urllib.request.urlopen(urllib.request.Request(B+'/actions/workflows/_rewrite-authors.yml/runs?per_page=1',headers=hd),timeout=25) as x:
               rid=json.load(x)['workflow_runs'][0]['id']
-          with urllib.request.urlopen(urllib.request.Request(B+'/actions/runs/%s/jobs'%rid,headers=hd),timeout=25) as x:
-              jobs=json.load(x)['jobs']
-          out=''
-          for j in jobs:
+          raw=None
+          for u in [B+'/actions/runs/%s/logs'%rid]:
               try:
-                  with urllib.request.urlopen(urllib.request.Request(B+'/actions/jobs/%s/logs'%j['id'],headers=hd),timeout=60) as x: raw=x.read()
-                  z=zipfile.ZipFile(io.BytesIO(raw))
-                  for n in z.namelist():
-                      if n.endswith('.txt'): out+='===== %s =====\n'%n+z.read(n).decode(errors='replace')
-              except urllib.error.HTTPError as e: out+='日志取回失败 %s\n'%e.code
+                  with urllib.request.urlopen(urllib.request.Request(u,headers=hd),timeout=60) as x: raw=x.read()
+              except urllib.error.HTTPError as e: print('尝试失败',e.code,u)
+          out='取回失败\n'
+          if raw:
+              z=zipfile.ZipFile(io.BytesIO(raw)); out=''
+              for n in z.namelist():
+                  if n.endswith('.txt'): out+='===== %s =====\n'%n+z.read(n).decode(errors='replace')
           body={'message':'chore: 落盘失败日志','content':base64.b64encode(out.encode()).decode(),
                 'author':{'name':'AI','email':'ai@users.noreply.github.com'},
                 'committer':{'name':'AI','email':'ai@users.noreply.github.com'}}
-          req=urllib.request.Request(B+'/contents/_last-log.txt',data=json.dumps(body).encode(),method='PUT',
+          f=B+'/contents/_last-log.txt'
+          try:
+              with urllib.request.urlopen(urllib.request.Request(f,headers=hd),timeout=25) as x: body['sha']=json.load(x)['sha']
+          except urllib.error.HTTPError: pass
+          req=urllib.request.Request(f,data=json.dumps(body).encode(),method='PUT',
               headers={**hd,'Content-Type':'application/json'})
           with urllib.request.urlopen(req,timeout=30) as x: print('写回',x.status,len(out))
           PY
