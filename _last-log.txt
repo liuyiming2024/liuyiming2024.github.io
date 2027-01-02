@@ -1,165 +1,289 @@
 ===== 0_rewrite.txt =====
-﻿2027-01-02T12:23:00.2300182Z Current runner version: '2.338.2'
-2027-01-02T12:23:00.2321982Z ##[group]Runner Image Provisioner
-2027-01-02T12:23:00.2322716Z Hosted Compute Agent
-2027-01-02T12:23:00.2323187Z Version: 20261216.650
-2027-01-02T12:23:00.2323772Z Commit: 986ba954cf47196e0e30b8eb79190c7831863610
-2027-01-02T12:23:00.2324372Z Build Date: 2026-12-16T19:58:31Z
-2027-01-02T12:23:00.2325013Z Worker ID: {b4ead143-04bc-4d6a-a967-f7d084812dbf}
-2027-01-02T12:23:00.2325628Z Region: eastus2
-2027-01-02T12:23:00.2326076Z Cloud: Azure
-2027-01-02T12:23:00.2326581Z ##[endgroup]
-2027-01-02T12:23:00.2328542Z ##[group]Operating System
-2027-01-02T12:23:00.2329135Z Ubuntu
-2027-01-02T12:23:00.2329672Z 26.04.1
-2027-01-02T12:23:00.2330098Z LTS
-2027-01-02T12:23:00.2330603Z ##[endgroup]
-2027-01-02T12:23:00.2331101Z ##[group]Runner Image
-2027-01-02T12:23:00.2331619Z Image: ubuntu-26.04
-2027-01-02T12:23:00.2332143Z Version: 20261220.41.1
-2027-01-02T12:23:00.2333221Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261220.41/images/ubuntu/Ubuntu2604-Readme.md
-2027-01-02T12:23:00.2334486Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261220.41
-2027-01-02T12:23:00.2335364Z ##[endgroup]
-2027-01-02T12:23:00.2336259Z ##[group]GITHUB_TOKEN Permissions
-2027-01-02T12:23:00.2338609Z Contents: read
-2027-01-02T12:23:00.2339116Z Metadata: read
-2027-01-02T12:23:00.2339604Z ##[endgroup]
-2027-01-02T12:23:00.2341389Z Secret source: Actions
-2027-01-02T12:23:00.2342582Z Cache mode: write
-2027-01-02T12:23:00.2343242Z Prepare workflow directory
-2027-01-02T12:23:00.2609848Z Prepare all required actions
-2027-01-02T12:23:00.2700081Z Complete job name: rewrite
-2027-01-02T12:23:00.3529960Z ##[group]Run pip3 install --quiet git-filter-repo
-2027-01-02T12:23:00.3530782Z [36;1mpip3 install --quiet git-filter-repo[0m
-2027-01-02T12:23:00.3886750Z shell: /usr/bin/bash -e {0}
-2027-01-02T12:23:00.3887917Z ##[endgroup]
-2027-01-02T12:23:01.3088661Z ##[group]Run python3 - <<'PY'
-2027-01-02T12:23:01.3089933Z [36;1mpython3 - <<'PY'[0m
-2027-01-02T12:23:01.3091335Z [36;1mimport os, subprocess, urllib.request, urllib.parse, json[0m
-2027-01-02T12:23:01.3093183Z [36;1mPAT, INPUT = os.environ['PAT'], os.environ['INPUT_REPOS'].strip()[0m
-2027-01-02T12:23:01.3094732Z [36;1mdef run(c, cwd=None):[0m
-2027-01-02T12:23:01.3096251Z [36;1m    p = subprocess.run(c, cwd=cwd, capture_output=True, text=True, timeout=900)[0m
-2027-01-02T12:23:01.3098392Z [36;1m    if p.returncode: print('  !', ' '.join(c)[:120], p.stderr[-300:])[0m
-2027-01-02T12:23:01.3100043Z [36;1m    return p[0m
-2027-01-02T12:23:01.3101428Z [36;1mhd = {'Authorization': 'token ' + PAT, 'Accept': 'application/vnd.github+json',[0m
-2027-01-02T12:23:01.3103021Z [36;1m      'User-Agent': 'yuanbao'}[0m
-2027-01-02T12:23:01.3104346Z [36;1mwith urllib.request.urlopen(urllib.request.Request([0m
-2027-01-02T12:23:01.3106402Z [36;1m    'https://api.github.com/user/repos?per_page=100&affiliation=owner', headers=hd), timeout=30) as x:[0m
-2027-01-02T12:23:01.3108936Z [36;1m    all_repos = sorted(r['name'] for r in json.load(x) if not r['name'].startswith('to-delete-'))[0m
-2027-01-02T12:23:01.3111021Z [36;1mrepos = [s.strip() for s in INPUT.split(',') if s.strip()] if INPUT else all_repos[0m
-2027-01-02T12:23:01.3112583Z [36;1mprint('待改写仓数:', len(repos))[0m
-2027-01-02T12:23:01.3113652Z [36;1mfor n in repos:[0m
-2027-01-02T12:23:01.3114595Z [36;1m    d = '/tmp/rw_' + n[0m
-2027-01-02T12:23:01.3116307Z [36;1m    url = '***github.com/liuyiming2024/%s.git' % (PAT, n)[0m
-2027-01-02T12:23:01.3118045Z [36;1m    if run(['git', 'clone', '--mirror', '--quiet', url, d]).returncode: continue[0m
-2027-01-02T12:23:01.3119569Z [36;1m    # 先判断是否有非 AI 署名，没有就完全跳过（避免无谓 force）[0m
-2027-01-02T12:23:01.3120898Z [36;1m    q = run(['git', 'log', '--all', '--format=%an|%ae', cwd=d])[0m
-2027-01-02T12:23:01.3122707Z [36;1m    bad = [l for l in q.stdout.splitlines() if l.split('|')[0].strip().upper() != 'AI'][0m
-2027-01-02T12:23:01.3124304Z [36;1m    if not bad:[0m
-2027-01-02T12:23:01.3125345Z [36;1m        print('  %-32s 已全 AI，跳过' % n); continue[0m
-2027-01-02T12:23:01.3126850Z [36;1m    run(['git', 'filter-repo', '--force',[0m
-2027-01-02T12:23:01.3128179Z [36;1m         '--name-callback', "return b'AI'",[0m
-2027-01-02T12:23:01.3129708Z [36;1m         '--email-callback', "return b'ai@users.noreply.github.com'"], cwd=d)[0m
-2027-01-02T12:23:01.3131335Z [36;1m    run(['git', 'remote', 'add', 'origin', url], cwd=d)[0m
-2027-01-02T12:23:01.3132784Z [36;1m    p = run(['git', 'push', 'origin', '--mirror', '--force'], cwd=d)[0m
-2027-01-02T12:23:01.3134687Z [36;1m    print('  %-32s 改写 %d 条旧署名 -> %s' % (n, len(set(bad)), 'OK' if p.returncode == 0 else 'FAIL'))[0m
-2027-01-02T12:23:01.3136439Z [36;1mPY[0m
-2027-01-02T12:23:01.3177092Z shell: /usr/bin/bash -e {0}
-2027-01-02T12:23:01.3178067Z env:
-2027-01-02T12:23:01.3179102Z   PAT: ***
-2027-01-02T12:23:01.3180068Z   INPUT_REPOS: cross-repo-issue-policy,Cloud_file
-2027-01-02T12:23:01.3181240Z ##[endgroup]
-2027-01-02T12:23:01.4025452Z   File "<stdin>", line 19
-2027-01-02T12:23:01.4026812Z     q = run(['git', 'log', '--all', '--format=%an|%ae', cwd=d])
-2027-01-02T12:23:01.4028471Z                                                         ^^^^^
-2027-01-02T12:23:01.4029995Z SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?
-2027-01-02T12:23:01.4157960Z ##[error]Process completed with exit code 1.
-2027-01-02T12:23:01.4266493Z Cleaning up orphan processes
+﻿2027-01-02T12:24:41.9233853Z Current runner version: '2.338.2'
+2027-01-02T12:24:41.9268379Z ##[group]Runner Image Provisioner
+2027-01-02T12:24:41.9269871Z Hosted Compute Agent
+2027-01-02T12:24:41.9270955Z Version: 20261216.650
+2027-01-02T12:24:41.9272333Z Commit: 986ba954cf47196e0e30b8eb79190c7831863610
+2027-01-02T12:24:41.9273951Z Build Date: 2026-12-16T19:58:31Z
+2027-01-02T12:24:41.9275941Z Worker ID: {198ac97c-cd33-4a1b-8501-1c186666b55b}
+2027-01-02T12:24:41.9277269Z Region: eastus2
+2027-01-02T12:24:41.9278287Z Cloud: Azure
+2027-01-02T12:24:41.9279518Z ##[endgroup]
+2027-01-02T12:24:41.9282435Z ##[group]Operating System
+2027-01-02T12:24:41.9283988Z Ubuntu
+2027-01-02T12:24:41.9284933Z 26.04.1
+2027-01-02T12:24:41.9285942Z LTS
+2027-01-02T12:24:41.9286914Z ##[endgroup]
+2027-01-02T12:24:41.9287918Z ##[group]Runner Image
+2027-01-02T12:24:41.9289188Z Image: ubuntu-26.04
+2027-01-02T12:24:41.9290235Z Version: 20261220.41.1
+2027-01-02T12:24:41.9292678Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261220.41/images/ubuntu/Ubuntu2604-Readme.md
+2027-01-02T12:24:41.9295753Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261220.41
+2027-01-02T12:24:41.9297660Z ##[endgroup]
+2027-01-02T12:24:41.9299746Z ##[group]GITHUB_TOKEN Permissions
+2027-01-02T12:24:41.9302800Z Contents: read
+2027-01-02T12:24:41.9304024Z Metadata: read
+2027-01-02T12:24:41.9305621Z ##[endgroup]
+2027-01-02T12:24:41.9308830Z Secret source: Actions
+2027-01-02T12:24:41.9310784Z Cache mode: write
+2027-01-02T12:24:41.9312285Z Prepare workflow directory
+2027-01-02T12:24:41.9808208Z Prepare all required actions
+2027-01-02T12:24:41.9916461Z Getting action download info
+2027-01-02T12:24:42.2280492Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2027-01-02T12:24:42.4182770Z Complete job name: rewrite
+2027-01-02T12:24:42.5171323Z ##[group]Run actions/checkout@v4
+2027-01-02T12:24:42.5172248Z with:
+2027-01-02T12:24:42.5172783Z   repository: liuyiming2024/liuyiming2024.github.io
+2027-01-02T12:24:42.5176855Z   token: ***
+2027-01-02T12:24:42.5177314Z   ssh-strict: true
+2027-01-02T12:24:42.5177787Z   ssh-user: git
+2027-01-02T12:24:42.5178264Z   persist-credentials: true
+2027-01-02T12:24:42.5178775Z   clean: true
+2027-01-02T12:24:42.5179243Z   sparse-checkout-cone-mode: true
+2027-01-02T12:24:42.5179795Z   fetch-depth: 1
+2027-01-02T12:24:42.5180249Z   fetch-tags: false
+2027-01-02T12:24:42.5180712Z   show-progress: true
+2027-01-02T12:24:42.5181187Z   lfs: false
+2027-01-02T12:24:42.5181634Z   submodules: false
+2027-01-02T12:24:42.5182109Z   set-safe-directory: true
+2027-01-02T12:24:42.5182664Z   allow-unsafe-pr-checkout: false
+2027-01-02T12:24:42.5183684Z ##[endgroup]
+2027-01-02T12:24:42.6213267Z Syncing repository: liuyiming2024/liuyiming2024.github.io
+2027-01-02T12:24:42.6217506Z ##[group]Getting Git version info
+2027-01-02T12:24:42.6219078Z Working directory is '/home/runner/work/liuyiming2024.github.io/liuyiming2024.github.io'
+2027-01-02T12:24:42.6221051Z [command]/usr/bin/git version
+2027-01-02T12:24:42.6221949Z git version 2.56.1
+2027-01-02T12:24:42.6245871Z ##[endgroup]
+2027-01-02T12:24:42.6269690Z Temporarily overriding HOME='/home/runner/work/_temp/b4778592-5b1f-4328-b703-b0005e0c3472' before making global git config changes
+2027-01-02T12:24:42.6272102Z Adding repository directory to the temporary git global config as a safe directory
+2027-01-02T12:24:42.6274551Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/liuyiming2024.github.io/liuyiming2024.github.io
+2027-01-02T12:24:42.6344268Z Deleting the contents of '/home/runner/work/liuyiming2024.github.io/liuyiming2024.github.io'
+2027-01-02T12:24:42.6347299Z ##[group]Initializing the repository
+2027-01-02T12:24:42.6351616Z [command]/usr/bin/git init /home/runner/work/liuyiming2024.github.io/liuyiming2024.github.io
+2027-01-02T12:24:42.6508664Z hint: Using 'master' as the name for the initial branch. This default branch name
+2027-01-02T12:24:42.6510677Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2027-01-02T12:24:42.6512950Z hint: to use in all of your new repositories, which will suppress this warning,
+2027-01-02T12:24:42.6514944Z hint: call:
+2027-01-02T12:24:42.6515401Z hint:
+2027-01-02T12:24:42.6515961Z hint: 	git config --global init.defaultBranch <name>
+2027-01-02T12:24:42.6516591Z hint:
+2027-01-02T12:24:42.6517467Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2027-01-02T12:24:42.6518440Z hint: 'development'. The just-created branch can be renamed via this command:
+2027-01-02T12:24:42.6519196Z hint:
+2027-01-02T12:24:42.6519705Z hint: 	git branch -m <name>
+2027-01-02T12:24:42.6520559Z hint:
+2027-01-02T12:24:42.6523854Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2027-01-02T12:24:42.6525360Z Initialized empty Git repository in /home/runner/work/liuyiming2024.github.io/liuyiming2024.github.io/.git/
+2027-01-02T12:24:42.6539203Z [command]/usr/bin/git remote add origin https://github.com/liuyiming2024/liuyiming2024.github.io
+2027-01-02T12:24:42.6617913Z ##[endgroup]
+2027-01-02T12:24:42.6619622Z ##[group]Disabling automatic garbage collection
+2027-01-02T12:24:42.6621116Z [command]/usr/bin/git config --local gc.auto 0
+2027-01-02T12:24:42.6664234Z ##[endgroup]
+2027-01-02T12:24:42.6665111Z ##[group]Setting up auth
+2027-01-02T12:24:42.6672931Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2027-01-02T12:24:42.6725066Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2027-01-02T12:24:42.7228210Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2027-01-02T12:24:42.7274194Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2027-01-02T12:24:42.7538368Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2027-01-02T12:24:42.7575063Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2027-01-02T12:24:42.7844686Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2027-01-02T12:24:42.7883029Z ##[endgroup]
+2027-01-02T12:24:42.7892235Z ##[group]Fetching the repository
+2027-01-02T12:24:42.7894163Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +e806d48b0146223e93afb501feb41c9408e1f147:refs/remotes/origin/main
+2027-01-02T12:24:43.0061936Z From https://github.com/liuyiming2024/liuyiming2024.github.io
+2027-01-02T12:24:43.0063717Z  * [new ref]         e806d48b0146223e93afb501feb41c9408e1f147 -> origin/main
+2027-01-02T12:24:43.0068335Z ##[endgroup]
+2027-01-02T12:24:43.0069351Z ##[group]Determining the checkout info
+2027-01-02T12:24:43.0071226Z ##[endgroup]
+2027-01-02T12:24:43.0077321Z [command]/usr/bin/git sparse-checkout disable
+2027-01-02T12:24:43.0134147Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2027-01-02T12:24:43.0166862Z ##[group]Checking out the ref
+2027-01-02T12:24:43.0170937Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2027-01-02T12:24:43.0279241Z Switched to a new branch 'main'
+2027-01-02T12:24:43.0286127Z branch 'main' set up to track 'origin/main'.
+2027-01-02T12:24:43.0292005Z ##[endgroup]
+2027-01-02T12:24:43.0340991Z [command]/usr/bin/git log -1 --format=%H
+2027-01-02T12:24:43.0365719Z e806d48b0146223e93afb501feb41c9408e1f147
+2027-01-02T12:24:43.0617773Z ##[group]Run pip3 install --quiet git-filter-repo
+2027-01-02T12:24:43.0618702Z [36;1mpip3 install --quiet git-filter-repo[0m
+2027-01-02T12:24:43.0699491Z shell: /usr/bin/bash -e {0}
+2027-01-02T12:24:43.0700122Z ##[endgroup]
+2027-01-02T12:24:45.1154117Z ##[group]Run python3 .github/scripts/rewrite-authors.py
+2027-01-02T12:24:45.1154918Z [36;1mpython3 .github/scripts/rewrite-authors.py[0m
+2027-01-02T12:24:45.1199665Z shell: /usr/bin/bash -e {0}
+2027-01-02T12:24:45.1199986Z env:
+2027-01-02T12:24:45.1200591Z   PAT: ***
+2027-01-02T12:24:45.1200917Z   INPUT_REPOS: cross-repo-issue-policy,Cloud_file
+2027-01-02T12:24:45.1201290Z ##[endgroup]
+2027-01-02T12:24:45.2216182Z   File "/home/runner/work/liuyiming2024.github.io/liuyiming2024.github.io/.github/scripts/rewrite-authors.py", line 23
+2027-01-02T12:24:45.2217549Z     q = run(['git', 'log', '--all', '--format=%an', cwd=d])
+2027-01-02T12:24:45.2218132Z                                                     ^^^^^
+2027-01-02T12:24:45.2218829Z SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?
+2027-01-02T12:24:45.2371563Z ##[error]Process completed with exit code 1.
+2027-01-02T12:24:45.2521235Z Post job cleanup.
+2027-01-02T12:24:45.3486549Z [command]/usr/bin/git version
+2027-01-02T12:24:45.3529912Z git version 2.56.1
+2027-01-02T12:24:45.3570756Z Temporarily overriding HOME='/home/runner/work/_temp/ab49c760-72f2-43d9-b651-77cc074b8039' before making global git config changes
+2027-01-02T12:24:45.3572299Z Adding repository directory to the temporary git global config as a safe directory
+2027-01-02T12:24:45.3576592Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/liuyiming2024.github.io/liuyiming2024.github.io
+2027-01-02T12:24:45.3620268Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2027-01-02T12:24:45.3661664Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2027-01-02T12:24:45.4002321Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2027-01-02T12:24:45.4036693Z http.https://github.com/.extraheader
+2027-01-02T12:24:45.4062215Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2027-01-02T12:24:45.4095306Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2027-01-02T12:24:45.4435026Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2027-01-02T12:24:45.4472382Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2027-01-02T12:24:45.4904340Z Cleaning up orphan processes
+2027-01-02T12:24:45.5315348Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
 ===== rewrite/system.txt =====
-2027-01-02T12:22:57.7070000Z Requested labels: ubuntu-latest
-2027-01-02T12:22:57.7070000Z Job defined at: liuyiming2024/liuyiming2024.github.io/.github/workflows/_rewrite-authors.yml@refs/heads/main
-2027-01-02T12:22:57.7070000Z Waiting for a runner to pick up this job...
-2027-01-02T12:22:57.7050000Z Evaluating rewrite.if
-2027-01-02T12:22:57.7050000Z Evaluating: success()
-2027-01-02T12:22:57.7050000Z Result: true
-2027-01-02T12:22:58.1890000Z Job is about to start running on the hosted runner: GitHub Actions 1000003428
-2027-01-02T12:22:58.1890000Z Job is waiting for a hosted runner to come online.===== rewrite/1_Set up job.txt =====
-﻿2027-01-02T12:23:00.2299766Z Current runner version: '2.338.2'
-2027-01-02T12:23:00.2321961Z ##[group]Runner Image Provisioner
-2027-01-02T12:23:00.2322711Z Hosted Compute Agent
-2027-01-02T12:23:00.2323185Z Version: 20261216.650
-2027-01-02T12:23:00.2323768Z Commit: 986ba954cf47196e0e30b8eb79190c7831863610
-2027-01-02T12:23:00.2324369Z Build Date: 2026-12-16T19:58:31Z
-2027-01-02T12:23:00.2325008Z Worker ID: {b4ead143-04bc-4d6a-a967-f7d084812dbf}
-2027-01-02T12:23:00.2325624Z Region: eastus2
-2027-01-02T12:23:00.2326073Z Cloud: Azure
-2027-01-02T12:23:00.2326578Z ##[endgroup]
-2027-01-02T12:23:00.2328525Z ##[group]Operating System
-2027-01-02T12:23:00.2329132Z Ubuntu
-2027-01-02T12:23:00.2329668Z 26.04.1
-2027-01-02T12:23:00.2330094Z LTS
-2027-01-02T12:23:00.2330600Z ##[endgroup]
-2027-01-02T12:23:00.2331098Z ##[group]Runner Image
-2027-01-02T12:23:00.2331616Z Image: ubuntu-26.04
-2027-01-02T12:23:00.2332140Z Version: 20261220.41.1
-2027-01-02T12:23:00.2333035Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261220.41/images/ubuntu/Ubuntu2604-Readme.md
-2027-01-02T12:23:00.2334482Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261220.41
-2027-01-02T12:23:00.2335360Z ##[endgroup]
-2027-01-02T12:23:00.2336255Z ##[group]GITHUB_TOKEN Permissions
-2027-01-02T12:23:00.2338592Z Contents: read
-2027-01-02T12:23:00.2339112Z Metadata: read
-2027-01-02T12:23:00.2339601Z ##[endgroup]
-2027-01-02T12:23:00.2341377Z Secret source: Actions
-2027-01-02T12:23:00.2342574Z Cache mode: write
-2027-01-02T12:23:00.2343239Z Prepare workflow directory
-2027-01-02T12:23:00.2609819Z Prepare all required actions
-2027-01-02T12:23:00.2700061Z Complete job name: rewrite
-===== rewrite/2_安装 git-filter-repo.txt =====
-﻿2027-01-02T12:23:00.3529932Z ##[group]Run pip3 install --quiet git-filter-repo
-2027-01-02T12:23:00.3530777Z [36;1mpip3 install --quiet git-filter-repo[0m
-2027-01-02T12:23:00.3886712Z shell: /usr/bin/bash -e {0}
-2027-01-02T12:23:00.3887905Z ##[endgroup]
-===== rewrite/3_逐仓改写并单次推送.txt =====
-﻿2027-01-02T12:23:01.3088630Z ##[group]Run python3 - <<'PY'
-2027-01-02T12:23:01.3089928Z [36;1mpython3 - <<'PY'[0m
-2027-01-02T12:23:01.3091329Z [36;1mimport os, subprocess, urllib.request, urllib.parse, json[0m
-2027-01-02T12:23:01.3093178Z [36;1mPAT, INPUT = os.environ['PAT'], os.environ['INPUT_REPOS'].strip()[0m
-2027-01-02T12:23:01.3094727Z [36;1mdef run(c, cwd=None):[0m
-2027-01-02T12:23:01.3096247Z [36;1m    p = subprocess.run(c, cwd=cwd, capture_output=True, text=True, timeout=900)[0m
-2027-01-02T12:23:01.3098385Z [36;1m    if p.returncode: print('  !', ' '.join(c)[:120], p.stderr[-300:])[0m
-2027-01-02T12:23:01.3100032Z [36;1m    return p[0m
-2027-01-02T12:23:01.3101422Z [36;1mhd = {'Authorization': 'token ' + PAT, 'Accept': 'application/vnd.github+json',[0m
-2027-01-02T12:23:01.3103016Z [36;1m      'User-Agent': 'yuanbao'}[0m
-2027-01-02T12:23:01.3104342Z [36;1mwith urllib.request.urlopen(urllib.request.Request([0m
-2027-01-02T12:23:01.3106358Z [36;1m    'https://api.github.com/user/repos?per_page=100&affiliation=owner', headers=hd), timeout=30) as x:[0m
-2027-01-02T12:23:01.3108930Z [36;1m    all_repos = sorted(r['name'] for r in json.load(x) if not r['name'].startswith('to-delete-'))[0m
-2027-01-02T12:23:01.3111014Z [36;1mrepos = [s.strip() for s in INPUT.split(',') if s.strip()] if INPUT else all_repos[0m
-2027-01-02T12:23:01.3112569Z [36;1mprint('待改写仓数:', len(repos))[0m
-2027-01-02T12:23:01.3113646Z [36;1mfor n in repos:[0m
-2027-01-02T12:23:01.3114591Z [36;1m    d = '/tmp/rw_' + n[0m
-2027-01-02T12:23:01.3116302Z [36;1m    url = '***github.com/liuyiming2024/%s.git' % (PAT, n)[0m
-2027-01-02T12:23:01.3118040Z [36;1m    if run(['git', 'clone', '--mirror', '--quiet', url, d]).returncode: continue[0m
-2027-01-02T12:23:01.3119562Z [36;1m    # 先判断是否有非 AI 署名，没有就完全跳过（避免无谓 force）[0m
-2027-01-02T12:23:01.3120893Z [36;1m    q = run(['git', 'log', '--all', '--format=%an|%ae', cwd=d])[0m
-2027-01-02T12:23:01.3122681Z [36;1m    bad = [l for l in q.stdout.splitlines() if l.split('|')[0].strip().upper() != 'AI'][0m
-2027-01-02T12:23:01.3124298Z [36;1m    if not bad:[0m
-2027-01-02T12:23:01.3125339Z [36;1m        print('  %-32s 已全 AI，跳过' % n); continue[0m
-2027-01-02T12:23:01.3126845Z [36;1m    run(['git', 'filter-repo', '--force',[0m
-2027-01-02T12:23:01.3128161Z [36;1m         '--name-callback', "return b'AI'",[0m
-2027-01-02T12:23:01.3129703Z [36;1m         '--email-callback', "return b'ai@users.noreply.github.com'"], cwd=d)[0m
-2027-01-02T12:23:01.3131330Z [36;1m    run(['git', 'remote', 'add', 'origin', url], cwd=d)[0m
-2027-01-02T12:23:01.3132779Z [36;1m    p = run(['git', 'push', 'origin', '--mirror', '--force'], cwd=d)[0m
-2027-01-02T12:23:01.3134680Z [36;1m    print('  %-32s 改写 %d 条旧署名 -> %s' % (n, len(set(bad)), 'OK' if p.returncode == 0 else 'FAIL'))[0m
-2027-01-02T12:23:01.3136430Z [36;1mPY[0m
-2027-01-02T12:23:01.3177075Z shell: /usr/bin/bash -e {0}
-2027-01-02T12:23:01.3178061Z env:
-2027-01-02T12:23:01.3179099Z   PAT: ***
-2027-01-02T12:23:01.3180035Z   INPUT_REPOS: cross-repo-issue-policy,Cloud_file
-2027-01-02T12:23:01.3181235Z ##[endgroup]
-2027-01-02T12:23:01.4025344Z   File "<stdin>", line 19
-2027-01-02T12:23:01.4026805Z     q = run(['git', 'log', '--all', '--format=%an|%ae', cwd=d])
-2027-01-02T12:23:01.4028464Z                                                         ^^^^^
-2027-01-02T12:23:01.4029991Z SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?
-2027-01-02T12:23:01.4157913Z ##[error]Process completed with exit code 1.
-===== rewrite/4_Complete job.txt =====
-﻿2027-01-02T12:23:01.4266469Z Cleaning up orphan processes
+2027-01-02T12:24:39.4650000Z Evaluating rewrite.if
+2027-01-02T12:24:39.4650000Z Evaluating: success()
+2027-01-02T12:24:39.4650000Z Result: true
+2027-01-02T12:24:39.4670000Z Requested labels: ubuntu-latest
+2027-01-02T12:24:39.4670000Z Job defined at: liuyiming2024/liuyiming2024.github.io/.github/workflows/_rewrite-authors.yml@refs/heads/main
+2027-01-02T12:24:39.4670000Z Waiting for a runner to pick up this job...
+2027-01-02T12:24:39.8290000Z Job is waiting for a hosted runner to come online.
+2027-01-02T12:24:39.8300000Z Job is about to start running on the hosted runner: GitHub Actions 1000003444===== rewrite/1_Set up job.txt =====
+﻿2027-01-02T12:24:41.9232482Z Current runner version: '2.338.2'
+2027-01-02T12:24:41.9268349Z ##[group]Runner Image Provisioner
+2027-01-02T12:24:41.9269849Z Hosted Compute Agent
+2027-01-02T12:24:41.9270935Z Version: 20261216.650
+2027-01-02T12:24:41.9272310Z Commit: 986ba954cf47196e0e30b8eb79190c7831863610
+2027-01-02T12:24:41.9273873Z Build Date: 2026-12-16T19:58:31Z
+2027-01-02T12:24:41.9275918Z Worker ID: {198ac97c-cd33-4a1b-8501-1c186666b55b}
+2027-01-02T12:24:41.9277248Z Region: eastus2
+2027-01-02T12:24:41.9278267Z Cloud: Azure
+2027-01-02T12:24:41.9279497Z ##[endgroup]
+2027-01-02T12:24:41.9282407Z ##[group]Operating System
+2027-01-02T12:24:41.9283909Z Ubuntu
+2027-01-02T12:24:41.9284917Z 26.04.1
+2027-01-02T12:24:41.9285928Z LTS
+2027-01-02T12:24:41.9286902Z ##[endgroup]
+2027-01-02T12:24:41.9287902Z ##[group]Runner Image
+2027-01-02T12:24:41.9289168Z Image: ubuntu-26.04
+2027-01-02T12:24:41.9290217Z Version: 20261220.41.1
+2027-01-02T12:24:41.9292384Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261220.41/images/ubuntu/Ubuntu2604-Readme.md
+2027-01-02T12:24:41.9295725Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261220.41
+2027-01-02T12:24:41.9297638Z ##[endgroup]
+2027-01-02T12:24:41.9299674Z ##[group]GITHUB_TOKEN Permissions
+2027-01-02T12:24:41.9302774Z Contents: read
+2027-01-02T12:24:41.9304002Z Metadata: read
+2027-01-02T12:24:41.9305601Z ##[endgroup]
+2027-01-02T12:24:41.9308803Z Secret source: Actions
+2027-01-02T12:24:41.9310764Z Cache mode: write
+2027-01-02T12:24:41.9312264Z Prepare workflow directory
+2027-01-02T12:24:41.9808174Z Prepare all required actions
+2027-01-02T12:24:41.9916434Z Getting action download info
+2027-01-02T12:24:42.2280457Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2027-01-02T12:24:42.4182743Z Complete job name: rewrite
+===== rewrite/2_Run actions_checkout@v4.txt =====
+﻿2027-01-02T12:24:42.5171297Z ##[group]Run actions/checkout@v4
+2027-01-02T12:24:42.5172238Z with:
+2027-01-02T12:24:42.5172779Z   repository: liuyiming2024/liuyiming2024.github.io
+2027-01-02T12:24:42.5176848Z   token: ***
+2027-01-02T12:24:42.5177311Z   ssh-strict: true
+2027-01-02T12:24:42.5177784Z   ssh-user: git
+2027-01-02T12:24:42.5178261Z   persist-credentials: true
+2027-01-02T12:24:42.5178772Z   clean: true
+2027-01-02T12:24:42.5179239Z   sparse-checkout-cone-mode: true
+2027-01-02T12:24:42.5179791Z   fetch-depth: 1
+2027-01-02T12:24:42.5180246Z   fetch-tags: false
+2027-01-02T12:24:42.5180709Z   show-progress: true
+2027-01-02T12:24:42.5181184Z   lfs: false
+2027-01-02T12:24:42.5181631Z   submodules: false
+2027-01-02T12:24:42.5182106Z   set-safe-directory: true
+2027-01-02T12:24:42.5182661Z   allow-unsafe-pr-checkout: false
+2027-01-02T12:24:42.5183674Z ##[endgroup]
+2027-01-02T12:24:42.6213205Z Syncing repository: liuyiming2024/liuyiming2024.github.io
+2027-01-02T12:24:42.6217465Z ##[group]Getting Git version info
+2027-01-02T12:24:42.6218984Z Working directory is '/home/runner/work/liuyiming2024.github.io/liuyiming2024.github.io'
+2027-01-02T12:24:42.6221037Z [command]/usr/bin/git version
+2027-01-02T12:24:42.6221942Z git version 2.56.1
+2027-01-02T12:24:42.6245845Z ##[endgroup]
+2027-01-02T12:24:42.6269663Z Temporarily overriding HOME='/home/runner/work/_temp/b4778592-5b1f-4328-b703-b0005e0c3472' before making global git config changes
+2027-01-02T12:24:42.6272095Z Adding repository directory to the temporary git global config as a safe directory
+2027-01-02T12:24:42.6274541Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/liuyiming2024.github.io/liuyiming2024.github.io
+2027-01-02T12:24:42.6344244Z Deleting the contents of '/home/runner/work/liuyiming2024.github.io/liuyiming2024.github.io'
+2027-01-02T12:24:42.6347291Z ##[group]Initializing the repository
+2027-01-02T12:24:42.6351599Z [command]/usr/bin/git init /home/runner/work/liuyiming2024.github.io/liuyiming2024.github.io
+2027-01-02T12:24:42.6508569Z hint: Using 'master' as the name for the initial branch. This default branch name
+2027-01-02T12:24:42.6510657Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2027-01-02T12:24:42.6512934Z hint: to use in all of your new repositories, which will suppress this warning,
+2027-01-02T12:24:42.6514924Z hint: call:
+2027-01-02T12:24:42.6515398Z hint:
+2027-01-02T12:24:42.6515956Z hint: 	git config --global init.defaultBranch <name>
+2027-01-02T12:24:42.6516588Z hint:
+2027-01-02T12:24:42.6517457Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2027-01-02T12:24:42.6518436Z hint: 'development'. The just-created branch can be renamed via this command:
+2027-01-02T12:24:42.6519193Z hint:
+2027-01-02T12:24:42.6519699Z hint: 	git branch -m <name>
+2027-01-02T12:24:42.6520545Z hint:
+2027-01-02T12:24:42.6523833Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2027-01-02T12:24:42.6525333Z Initialized empty Git repository in /home/runner/work/liuyiming2024.github.io/liuyiming2024.github.io/.git/
+2027-01-02T12:24:42.6539176Z [command]/usr/bin/git remote add origin https://github.com/liuyiming2024/liuyiming2024.github.io
+2027-01-02T12:24:42.6617887Z ##[endgroup]
+2027-01-02T12:24:42.6619597Z ##[group]Disabling automatic garbage collection
+2027-01-02T12:24:42.6621092Z [command]/usr/bin/git config --local gc.auto 0
+2027-01-02T12:24:42.6664210Z ##[endgroup]
+2027-01-02T12:24:42.6665108Z ##[group]Setting up auth
+2027-01-02T12:24:42.6672904Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2027-01-02T12:24:42.6725034Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2027-01-02T12:24:42.7228121Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2027-01-02T12:24:42.7273727Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2027-01-02T12:24:42.7538331Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2027-01-02T12:24:42.7575036Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2027-01-02T12:24:42.7844654Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2027-01-02T12:24:42.7883003Z ##[endgroup]
+2027-01-02T12:24:42.7892203Z ##[group]Fetching the repository
+2027-01-02T12:24:42.7894152Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +e806d48b0146223e93afb501feb41c9408e1f147:refs/remotes/origin/main
+2027-01-02T12:24:43.0061874Z From https://github.com/liuyiming2024/liuyiming2024.github.io
+2027-01-02T12:24:43.0063653Z  * [new ref]         e806d48b0146223e93afb501feb41c9408e1f147 -> origin/main
+2027-01-02T12:24:43.0068314Z ##[endgroup]
+2027-01-02T12:24:43.0069343Z ##[group]Determining the checkout info
+2027-01-02T12:24:43.0071211Z ##[endgroup]
+2027-01-02T12:24:43.0077295Z [command]/usr/bin/git sparse-checkout disable
+2027-01-02T12:24:43.0134080Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2027-01-02T12:24:43.0166828Z ##[group]Checking out the ref
+2027-01-02T12:24:43.0170904Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2027-01-02T12:24:43.0279206Z Switched to a new branch 'main'
+2027-01-02T12:24:43.0286092Z branch 'main' set up to track 'origin/main'.
+2027-01-02T12:24:43.0291988Z ##[endgroup]
+2027-01-02T12:24:43.0340948Z [command]/usr/bin/git log -1 --format=%H
+2027-01-02T12:24:43.0365687Z e806d48b0146223e93afb501feb41c9408e1f147
+===== rewrite/3_Run pip3 install --quiet git-filter-repo.txt =====
+﻿2027-01-02T12:24:43.0617743Z ##[group]Run pip3 install --quiet git-filter-repo
+2027-01-02T12:24:43.0618696Z [36;1mpip3 install --quiet git-filter-repo[0m
+2027-01-02T12:24:43.0699466Z shell: /usr/bin/bash -e {0}
+2027-01-02T12:24:43.0700117Z ##[endgroup]
+===== rewrite/4_逐仓改写并单次推送.txt =====
+﻿2027-01-02T12:24:45.1154093Z ##[group]Run python3 .github/scripts/rewrite-authors.py
+2027-01-02T12:24:45.1154913Z [36;1mpython3 .github/scripts/rewrite-authors.py[0m
+2027-01-02T12:24:45.1199654Z shell: /usr/bin/bash -e {0}
+2027-01-02T12:24:45.1199983Z env:
+2027-01-02T12:24:45.1200586Z   PAT: ***
+2027-01-02T12:24:45.1200913Z   INPUT_REPOS: cross-repo-issue-policy,Cloud_file
+2027-01-02T12:24:45.1201287Z ##[endgroup]
+2027-01-02T12:24:45.2216096Z   File "/home/runner/work/liuyiming2024.github.io/liuyiming2024.github.io/.github/scripts/rewrite-authors.py", line 23
+2027-01-02T12:24:45.2217541Z     q = run(['git', 'log', '--all', '--format=%an', cwd=d])
+2027-01-02T12:24:45.2218127Z                                                     ^^^^^
+2027-01-02T12:24:45.2218823Z SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?
+2027-01-02T12:24:45.2371533Z ##[error]Process completed with exit code 1.
+===== rewrite/8_Post Run actions_checkout@v4.txt =====
+﻿2027-01-02T12:24:45.2521218Z Post job cleanup.
+2027-01-02T12:24:45.3486498Z [command]/usr/bin/git version
+2027-01-02T12:24:45.3529856Z git version 2.56.1
+2027-01-02T12:24:45.3570733Z Temporarily overriding HOME='/home/runner/work/_temp/ab49c760-72f2-43d9-b651-77cc074b8039' before making global git config changes
+2027-01-02T12:24:45.3572290Z Adding repository directory to the temporary git global config as a safe directory
+2027-01-02T12:24:45.3576574Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/liuyiming2024.github.io/liuyiming2024.github.io
+2027-01-02T12:24:45.3620241Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2027-01-02T12:24:45.3661631Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2027-01-02T12:24:45.4002208Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2027-01-02T12:24:45.4036664Z http.https://github.com/.extraheader
+2027-01-02T12:24:45.4062192Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2027-01-02T12:24:45.4095282Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2027-01-02T12:24:45.4434967Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2027-01-02T12:24:45.4472341Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+===== rewrite/9_Complete job.txt =====
+﻿2027-01-02T12:24:45.4904317Z Cleaning up orphan processes
+2027-01-02T12:24:45.5315319Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
