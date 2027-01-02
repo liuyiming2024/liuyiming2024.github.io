@@ -1,56 +1,42 @@
-name: 一次性统计 Gitee 镜像文件数
+name: 搬运旧统计日志
 on:
   workflow_dispatch:
 permissions:
   contents: write
   actions: read
 jobs:
-  count:
+  fetch:
     runs-on: ubuntu-latest
     steps:
-      - name: 枚举逐仓计数并写回
+      - name: 取旧 run 日志写回仓库
         env:
-          GT: ${{ secrets.GITEE_TOKEN }}
-          GU: ${{ secrets.GITEE_USERNAME }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python3 - <<'PY'
-          import json, os, subprocess, urllib.request, urllib.parse, urllib.error
-          GT, GU, GH = os.environ['GT'], os.environ['GU'], os.environ['GH_TOKEN']
-          a = urllib.parse.urlencode({'access_token': GT, 'per_page': 100, 'type': 'all'})
-          with urllib.request.urlopen('https://gitee.com/api/v5/user/repos?' + a, timeout=30) as x:
-              repos = json.load(x)
-          try:
-              with urllib.request.urlopen('https://gitee.com/api/v5/user?access_token=' + GT, timeout=20) as x:
-                  owner = json.load(x).get('login', GU)
-          except Exception:
-              owner = GU
-          total, rows = 0, []
-          for r in sorted(repos, key=lambda z: z['name']):
-              n = r['name']
-              d = '/tmp/m_' + n.replace('/', '_')
-              url = 'https://%s:%s@gitee.com/%s/%s.git' % (urllib.parse.quote(owner), GT, owner, n)
-              p = subprocess.run(['git', 'clone', '--bare', '--depth', '1', '--quiet', url, d],
-                                 capture_output=True, text=True, timeout=180)
-              if p.returncode != 0:
-                  rows.append([n, -1]); continue
-              q = subprocess.run(['git', '--git-dir=' + d, 'ls-tree', '-r', 'HEAD'],
-                                 capture_output=True, text=True)
-              c = len([l for l in q.stdout.splitlines() if l.strip()])
-              total += c; rows.append([n, c])
-          out = {'repos': len(rows), 'files': total, 'rows': rows}
-          data = json.dumps(out, ensure_ascii=False).encode()
-          import base64
-          body = {'message': 'chore: 写入 Gitee 文件数统计结果',
-                  'content': base64.b64encode(data).decode(),
+          import json, os, urllib.request, urllib.parse, urllib.error, base64
+          GH = os.environ['GH_TOKEN']
+          B = 'https://api.github.com/repos/liuyiming2024/liuyiming2024.github.io'
+          hd = {'Authorization': 'token ' + GH, 'Accept': 'application/vnd.github+json',
+                'User-Agent': 'yuanbao'}
+          rid, jid = '53296029848', '165050934554'
+          urls = [B + '/actions/jobs/%s/logs' % jid, B + '/actions/runs/%s/logs' % rid]
+          text = ''
+          for u in urls:
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(u, headers=hd), timeout=60) as x:
+                      text = x.read().decode(errors='replace')
+                  print('取到日志:', u.rsplit('/', 2)[-2], len(text), '字节')
+                  break
+              except urllib.error.HTTPError as e:
+                  print('尝试失败', e.code, u.rsplit('/', 2)[-2])
+          if not text:
+              print('::error::旧日志未能取回'); raise SystemExit(1)
+          body = {'message': 'chore: 写回旧统计日志（不重扫）',
+                  'content': base64.b64encode(text.encode()).decode(),
                   'author': {'name': 'AI', 'email': 'ai@users.noreply.github.com'},
                   'committer': {'name': 'AI', 'email': 'ai@users.noreply.github.com'}}
-          u = 'https://api.github.com/repos/liuyiming2024/liuyiming2024.github.io/contents/_gitee-count.json'
-          req = urllib.request.Request(u, data=json.dumps(body).encode(), method='PUT',
-              headers={'Authorization': 'token ' + GH, 'Accept': 'application/vnd.github+json',
-                       'Content-Type': 'application/json', 'User-Agent': 'yuanbao'})
-          try:
-              with urllib.request.urlopen(req, timeout=30) as x: print('写回', x.status)
-          except urllib.error.HTTPError as e: print('写回失败', e.code, e.read().decode()[:200])
-          print('统计完成: 仓数', len(rows), '文件合计', total)
+          req = urllib.request.Request(B + '/contents/_gitee-count-from-log.txt',
+              data=json.dumps(body).encode(), method='PUT',
+              headers={**hd, 'Content-Type': 'application/json'})
+          with urllib.request.urlopen(req, timeout=30) as x: print('写回', x.status)
           PY
