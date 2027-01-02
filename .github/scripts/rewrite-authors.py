@@ -20,7 +20,7 @@ for n in repos:
     url = 'https://x-access-token:%s@github.com/liuyiming2024/%s.git' % (PAT, n)
     if run(['git', 'clone', '--mirror', '--quiet', url, d]).returncode:
         continue
-    q = run(['git', 'log', '--all', '--format=%an', cwd=d])
+    q = run(['git', 'log', '--all', '--format=%an'], cwd=d)
     bad = [l for l in q.stdout.splitlines() if l.strip().upper() != 'AI']
     if not bad:
         print('  %-32s already AI, skip' % n)
