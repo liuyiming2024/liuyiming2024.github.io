@@ -12,40 +12,10 @@ jobs:
   rewrite:
     runs-on: ubuntu-latest
     steps:
-      - name: 安装 git-filter-repo
-        run: pip3 install --quiet git-filter-repo
+      - uses: actions/checkout@v4
+      - run: pip3 install --quiet git-filter-repo
       - name: 逐仓改写并单次推送
         env:
           PAT: ${{ secrets.MIRROR_PAT }}
           INPUT_REPOS: ${{ inputs.repos }}
-        run: |
-          python3 - <<'PY'
-          import os, subprocess, urllib.request, urllib.parse, json
-          PAT, INPUT = os.environ['PAT'], os.environ['INPUT_REPOS'].strip()
-          def run(c, cwd=None):
-              p = subprocess.run(c, cwd=cwd, capture_output=True, text=True, timeout=900)
-              if p.returncode: print('  !', ' '.join(c)[:120], p.stderr[-300:])
-              return p
-          hd = {'Authorization': 'token ' + PAT, 'Accept': 'application/vnd.github+json',
-                'User-Agent': 'yuanbao'}
-          with urllib.request.urlopen(urllib.request.Request(
-              'https://api.github.com/user/repos?per_page=100&affiliation=owner', headers=hd), timeout=30) as x:
-              all_repos = sorted(r['name'] for r in json.load(x) if not r['name'].startswith('to-delete-'))
-          repos = [s.strip() for s in INPUT.split(',') if s.strip()] if INPUT else all_repos
-          print('待改写仓数:', len(repos))
-          for n in repos:
-              d = '/tmp/rw_' + n
-              url = 'https://x-access-token:%s@github.com/liuyiming2024/%s.git' % (PAT, n)
-              if run(['git', 'clone', '--mirror', '--quiet', url, d]).returncode: continue
-              # 先判断是否有非 AI 署名，没有就完全跳过（避免无谓 force）
-              q = run(['git', 'log', '--all', '--format=%an|%ae', cwd=d])
-              bad = [l for l in q.stdout.splitlines() if l.split('|')[0].strip().upper() != 'AI']
-              if not bad:
-                  print('  %-32s 已全 AI，跳过' % n); continue
-              run(['git', 'filter-repo', '--force',
-                   '--name-callback', "return b'AI'",
-                   '--email-callback', "return b'ai@users.noreply.github.com'"], cwd=d)
-              run(['git', 'remote', 'add', 'origin', url], cwd=d)
-              p = run(['git', 'push', 'origin', '--mirror', '--force'], cwd=d)
-              print('  %-32s 改写 %d 条旧署名 -> %s' % (n, len(set(bad)), 'OK' if p.returncode == 0 else 'FAIL'))
-          PY
+        run: python3 .github/scripts/rewrite-authors.py
