@@ -1,0 +1,44 @@
+name: 一次性统计 Gitee 镜像文件数
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 枚举并逐仓计数
+        env:
+          GT: ${{ secrets.GITEE_TOKEN }}
+          GU: ${{ secrets.GITEE_USERNAME }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, urllib.request, urllib.parse, urllib.error
+          GT, GU = os.environ['GT'], os.environ['GU']
+          a = urllib.parse.urlencode({'access_token': GT, 'per_page': 100, 'type': 'all'})
+          with urllib.request.urlopen('https://gitee.com/api/v5/user/repos?' + a, timeout=30) as x:
+              repos = json.load(x)
+          try:
+              with urllib.request.urlopen('https://gitee.com/api/v5/user?access_token=' + GT, timeout=20) as x:
+                  owner = json.load(x).get('login', GU)
+          except Exception:
+              owner = GU
+          total, rows = 0, []
+          for r in sorted(repos, key=lambda z: z['name']):
+              n = r['name']
+              d = '/tmp/m_' + n.replace('/', '_')
+              url = 'https://%s:%s@gitee.com/%s/%s.git' % (urllib.parse.quote(owner), GT, owner, n)
+              p = subprocess.run(['git', 'clone', '--bare', '--depth', '1', '--quiet', url, d],
+                                 capture_output=True, text=True, timeout=180)
+              if p.returncode != 0:
+                  rows.append((n, 'clone失败'))
+                  continue
+              q = subprocess.run(['git', '--git-dir=' + d, 'ls-tree', '-r', 'HEAD'],
+                                 capture_output=True, text=True)
+              c = len([l for l in q.stdout.splitlines() if l.strip()])
+              total += c
+              rows.append((n, c))
+          print('=== Gitee 侧各镜像库当前 HEAD 文件数 ===')
+          for n, c in rows: print('  %-34s %s' % (n, c))
+          print('  仓数:', len(rows), '| 文件合计:', total)
+          PY
