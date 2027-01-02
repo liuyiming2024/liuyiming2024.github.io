@@ -1,1 +1,165 @@
-日志取回失败 403
+===== 0_rewrite.txt =====
+﻿2027-01-02T12:23:00.2300182Z Current runner version: '2.338.2'
+2027-01-02T12:23:00.2321982Z ##[group]Runner Image Provisioner
+2027-01-02T12:23:00.2322716Z Hosted Compute Agent
+2027-01-02T12:23:00.2323187Z Version: 20261216.650
+2027-01-02T12:23:00.2323772Z Commit: 986ba954cf47196e0e30b8eb79190c7831863610
+2027-01-02T12:23:00.2324372Z Build Date: 2026-12-16T19:58:31Z
+2027-01-02T12:23:00.2325013Z Worker ID: {b4ead143-04bc-4d6a-a967-f7d084812dbf}
+2027-01-02T12:23:00.2325628Z Region: eastus2
+2027-01-02T12:23:00.2326076Z Cloud: Azure
+2027-01-02T12:23:00.2326581Z ##[endgroup]
+2027-01-02T12:23:00.2328542Z ##[group]Operating System
+2027-01-02T12:23:00.2329135Z Ubuntu
+2027-01-02T12:23:00.2329672Z 26.04.1
+2027-01-02T12:23:00.2330098Z LTS
+2027-01-02T12:23:00.2330603Z ##[endgroup]
+2027-01-02T12:23:00.2331101Z ##[group]Runner Image
+2027-01-02T12:23:00.2331619Z Image: ubuntu-26.04
+2027-01-02T12:23:00.2332143Z Version: 20261220.41.1
+2027-01-02T12:23:00.2333221Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261220.41/images/ubuntu/Ubuntu2604-Readme.md
+2027-01-02T12:23:00.2334486Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261220.41
+2027-01-02T12:23:00.2335364Z ##[endgroup]
+2027-01-02T12:23:00.2336259Z ##[group]GITHUB_TOKEN Permissions
+2027-01-02T12:23:00.2338609Z Contents: read
+2027-01-02T12:23:00.2339116Z Metadata: read
+2027-01-02T12:23:00.2339604Z ##[endgroup]
+2027-01-02T12:23:00.2341389Z Secret source: Actions
+2027-01-02T12:23:00.2342582Z Cache mode: write
+2027-01-02T12:23:00.2343242Z Prepare workflow directory
+2027-01-02T12:23:00.2609848Z Prepare all required actions
+2027-01-02T12:23:00.2700081Z Complete job name: rewrite
+2027-01-02T12:23:00.3529960Z ##[group]Run pip3 install --quiet git-filter-repo
+2027-01-02T12:23:00.3530782Z [36;1mpip3 install --quiet git-filter-repo[0m
+2027-01-02T12:23:00.3886750Z shell: /usr/bin/bash -e {0}
+2027-01-02T12:23:00.3887917Z ##[endgroup]
+2027-01-02T12:23:01.3088661Z ##[group]Run python3 - <<'PY'
+2027-01-02T12:23:01.3089933Z [36;1mpython3 - <<'PY'[0m
+2027-01-02T12:23:01.3091335Z [36;1mimport os, subprocess, urllib.request, urllib.parse, json[0m
+2027-01-02T12:23:01.3093183Z [36;1mPAT, INPUT = os.environ['PAT'], os.environ['INPUT_REPOS'].strip()[0m
+2027-01-02T12:23:01.3094732Z [36;1mdef run(c, cwd=None):[0m
+2027-01-02T12:23:01.3096251Z [36;1m    p = subprocess.run(c, cwd=cwd, capture_output=True, text=True, timeout=900)[0m
+2027-01-02T12:23:01.3098392Z [36;1m    if p.returncode: print('  !', ' '.join(c)[:120], p.stderr[-300:])[0m
+2027-01-02T12:23:01.3100043Z [36;1m    return p[0m
+2027-01-02T12:23:01.3101428Z [36;1mhd = {'Authorization': 'token ' + PAT, 'Accept': 'application/vnd.github+json',[0m
+2027-01-02T12:23:01.3103021Z [36;1m      'User-Agent': 'yuanbao'}[0m
+2027-01-02T12:23:01.3104346Z [36;1mwith urllib.request.urlopen(urllib.request.Request([0m
+2027-01-02T12:23:01.3106402Z [36;1m    'https://api.github.com/user/repos?per_page=100&affiliation=owner', headers=hd), timeout=30) as x:[0m
+2027-01-02T12:23:01.3108936Z [36;1m    all_repos = sorted(r['name'] for r in json.load(x) if not r['name'].startswith('to-delete-'))[0m
+2027-01-02T12:23:01.3111021Z [36;1mrepos = [s.strip() for s in INPUT.split(',') if s.strip()] if INPUT else all_repos[0m
+2027-01-02T12:23:01.3112583Z [36;1mprint('待改写仓数:', len(repos))[0m
+2027-01-02T12:23:01.3113652Z [36;1mfor n in repos:[0m
+2027-01-02T12:23:01.3114595Z [36;1m    d = '/tmp/rw_' + n[0m
+2027-01-02T12:23:01.3116307Z [36;1m    url = '***github.com/liuyiming2024/%s.git' % (PAT, n)[0m
+2027-01-02T12:23:01.3118045Z [36;1m    if run(['git', 'clone', '--mirror', '--quiet', url, d]).returncode: continue[0m
+2027-01-02T12:23:01.3119569Z [36;1m    # 先判断是否有非 AI 署名，没有就完全跳过（避免无谓 force）[0m
+2027-01-02T12:23:01.3120898Z [36;1m    q = run(['git', 'log', '--all', '--format=%an|%ae', cwd=d])[0m
+2027-01-02T12:23:01.3122707Z [36;1m    bad = [l for l in q.stdout.splitlines() if l.split('|')[0].strip().upper() != 'AI'][0m
+2027-01-02T12:23:01.3124304Z [36;1m    if not bad:[0m
+2027-01-02T12:23:01.3125345Z [36;1m        print('  %-32s 已全 AI，跳过' % n); continue[0m
+2027-01-02T12:23:01.3126850Z [36;1m    run(['git', 'filter-repo', '--force',[0m
+2027-01-02T12:23:01.3128179Z [36;1m         '--name-callback', "return b'AI'",[0m
+2027-01-02T12:23:01.3129708Z [36;1m         '--email-callback', "return b'ai@users.noreply.github.com'"], cwd=d)[0m
+2027-01-02T12:23:01.3131335Z [36;1m    run(['git', 'remote', 'add', 'origin', url], cwd=d)[0m
+2027-01-02T12:23:01.3132784Z [36;1m    p = run(['git', 'push', 'origin', '--mirror', '--force'], cwd=d)[0m
+2027-01-02T12:23:01.3134687Z [36;1m    print('  %-32s 改写 %d 条旧署名 -> %s' % (n, len(set(bad)), 'OK' if p.returncode == 0 else 'FAIL'))[0m
+2027-01-02T12:23:01.3136439Z [36;1mPY[0m
+2027-01-02T12:23:01.3177092Z shell: /usr/bin/bash -e {0}
+2027-01-02T12:23:01.3178067Z env:
+2027-01-02T12:23:01.3179102Z   PAT: ***
+2027-01-02T12:23:01.3180068Z   INPUT_REPOS: cross-repo-issue-policy,Cloud_file
+2027-01-02T12:23:01.3181240Z ##[endgroup]
+2027-01-02T12:23:01.4025452Z   File "<stdin>", line 19
+2027-01-02T12:23:01.4026812Z     q = run(['git', 'log', '--all', '--format=%an|%ae', cwd=d])
+2027-01-02T12:23:01.4028471Z                                                         ^^^^^
+2027-01-02T12:23:01.4029995Z SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?
+2027-01-02T12:23:01.4157960Z ##[error]Process completed with exit code 1.
+2027-01-02T12:23:01.4266493Z Cleaning up orphan processes
+===== rewrite/system.txt =====
+2027-01-02T12:22:57.7070000Z Requested labels: ubuntu-latest
+2027-01-02T12:22:57.7070000Z Job defined at: liuyiming2024/liuyiming2024.github.io/.github/workflows/_rewrite-authors.yml@refs/heads/main
+2027-01-02T12:22:57.7070000Z Waiting for a runner to pick up this job...
+2027-01-02T12:22:57.7050000Z Evaluating rewrite.if
+2027-01-02T12:22:57.7050000Z Evaluating: success()
+2027-01-02T12:22:57.7050000Z Result: true
+2027-01-02T12:22:58.1890000Z Job is about to start running on the hosted runner: GitHub Actions 1000003428
+2027-01-02T12:22:58.1890000Z Job is waiting for a hosted runner to come online.===== rewrite/1_Set up job.txt =====
+﻿2027-01-02T12:23:00.2299766Z Current runner version: '2.338.2'
+2027-01-02T12:23:00.2321961Z ##[group]Runner Image Provisioner
+2027-01-02T12:23:00.2322711Z Hosted Compute Agent
+2027-01-02T12:23:00.2323185Z Version: 20261216.650
+2027-01-02T12:23:00.2323768Z Commit: 986ba954cf47196e0e30b8eb79190c7831863610
+2027-01-02T12:23:00.2324369Z Build Date: 2026-12-16T19:58:31Z
+2027-01-02T12:23:00.2325008Z Worker ID: {b4ead143-04bc-4d6a-a967-f7d084812dbf}
+2027-01-02T12:23:00.2325624Z Region: eastus2
+2027-01-02T12:23:00.2326073Z Cloud: Azure
+2027-01-02T12:23:00.2326578Z ##[endgroup]
+2027-01-02T12:23:00.2328525Z ##[group]Operating System
+2027-01-02T12:23:00.2329132Z Ubuntu
+2027-01-02T12:23:00.2329668Z 26.04.1
+2027-01-02T12:23:00.2330094Z LTS
+2027-01-02T12:23:00.2330600Z ##[endgroup]
+2027-01-02T12:23:00.2331098Z ##[group]Runner Image
+2027-01-02T12:23:00.2331616Z Image: ubuntu-26.04
+2027-01-02T12:23:00.2332140Z Version: 20261220.41.1
+2027-01-02T12:23:00.2333035Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261220.41/images/ubuntu/Ubuntu2604-Readme.md
+2027-01-02T12:23:00.2334482Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261220.41
+2027-01-02T12:23:00.2335360Z ##[endgroup]
+2027-01-02T12:23:00.2336255Z ##[group]GITHUB_TOKEN Permissions
+2027-01-02T12:23:00.2338592Z Contents: read
+2027-01-02T12:23:00.2339112Z Metadata: read
+2027-01-02T12:23:00.2339601Z ##[endgroup]
+2027-01-02T12:23:00.2341377Z Secret source: Actions
+2027-01-02T12:23:00.2342574Z Cache mode: write
+2027-01-02T12:23:00.2343239Z Prepare workflow directory
+2027-01-02T12:23:00.2609819Z Prepare all required actions
+2027-01-02T12:23:00.2700061Z Complete job name: rewrite
+===== rewrite/2_安装 git-filter-repo.txt =====
+﻿2027-01-02T12:23:00.3529932Z ##[group]Run pip3 install --quiet git-filter-repo
+2027-01-02T12:23:00.3530777Z [36;1mpip3 install --quiet git-filter-repo[0m
+2027-01-02T12:23:00.3886712Z shell: /usr/bin/bash -e {0}
+2027-01-02T12:23:00.3887905Z ##[endgroup]
+===== rewrite/3_逐仓改写并单次推送.txt =====
+﻿2027-01-02T12:23:01.3088630Z ##[group]Run python3 - <<'PY'
+2027-01-02T12:23:01.3089928Z [36;1mpython3 - <<'PY'[0m
+2027-01-02T12:23:01.3091329Z [36;1mimport os, subprocess, urllib.request, urllib.parse, json[0m
+2027-01-02T12:23:01.3093178Z [36;1mPAT, INPUT = os.environ['PAT'], os.environ['INPUT_REPOS'].strip()[0m
+2027-01-02T12:23:01.3094727Z [36;1mdef run(c, cwd=None):[0m
+2027-01-02T12:23:01.3096247Z [36;1m    p = subprocess.run(c, cwd=cwd, capture_output=True, text=True, timeout=900)[0m
+2027-01-02T12:23:01.3098385Z [36;1m    if p.returncode: print('  !', ' '.join(c)[:120], p.stderr[-300:])[0m
+2027-01-02T12:23:01.3100032Z [36;1m    return p[0m
+2027-01-02T12:23:01.3101422Z [36;1mhd = {'Authorization': 'token ' + PAT, 'Accept': 'application/vnd.github+json',[0m
+2027-01-02T12:23:01.3103016Z [36;1m      'User-Agent': 'yuanbao'}[0m
+2027-01-02T12:23:01.3104342Z [36;1mwith urllib.request.urlopen(urllib.request.Request([0m
+2027-01-02T12:23:01.3106358Z [36;1m    'https://api.github.com/user/repos?per_page=100&affiliation=owner', headers=hd), timeout=30) as x:[0m
+2027-01-02T12:23:01.3108930Z [36;1m    all_repos = sorted(r['name'] for r in json.load(x) if not r['name'].startswith('to-delete-'))[0m
+2027-01-02T12:23:01.3111014Z [36;1mrepos = [s.strip() for s in INPUT.split(',') if s.strip()] if INPUT else all_repos[0m
+2027-01-02T12:23:01.3112569Z [36;1mprint('待改写仓数:', len(repos))[0m
+2027-01-02T12:23:01.3113646Z [36;1mfor n in repos:[0m
+2027-01-02T12:23:01.3114591Z [36;1m    d = '/tmp/rw_' + n[0m
+2027-01-02T12:23:01.3116302Z [36;1m    url = '***github.com/liuyiming2024/%s.git' % (PAT, n)[0m
+2027-01-02T12:23:01.3118040Z [36;1m    if run(['git', 'clone', '--mirror', '--quiet', url, d]).returncode: continue[0m
+2027-01-02T12:23:01.3119562Z [36;1m    # 先判断是否有非 AI 署名，没有就完全跳过（避免无谓 force）[0m
+2027-01-02T12:23:01.3120893Z [36;1m    q = run(['git', 'log', '--all', '--format=%an|%ae', cwd=d])[0m
+2027-01-02T12:23:01.3122681Z [36;1m    bad = [l for l in q.stdout.splitlines() if l.split('|')[0].strip().upper() != 'AI'][0m
+2027-01-02T12:23:01.3124298Z [36;1m    if not bad:[0m
+2027-01-02T12:23:01.3125339Z [36;1m        print('  %-32s 已全 AI，跳过' % n); continue[0m
+2027-01-02T12:23:01.3126845Z [36;1m    run(['git', 'filter-repo', '--force',[0m
+2027-01-02T12:23:01.3128161Z [36;1m         '--name-callback', "return b'AI'",[0m
+2027-01-02T12:23:01.3129703Z [36;1m         '--email-callback', "return b'ai@users.noreply.github.com'"], cwd=d)[0m
+2027-01-02T12:23:01.3131330Z [36;1m    run(['git', 'remote', 'add', 'origin', url], cwd=d)[0m
+2027-01-02T12:23:01.3132779Z [36;1m    p = run(['git', 'push', 'origin', '--mirror', '--force'], cwd=d)[0m
+2027-01-02T12:23:01.3134680Z [36;1m    print('  %-32s 改写 %d 条旧署名 -> %s' % (n, len(set(bad)), 'OK' if p.returncode == 0 else 'FAIL'))[0m
+2027-01-02T12:23:01.3136430Z [36;1mPY[0m
+2027-01-02T12:23:01.3177075Z shell: /usr/bin/bash -e {0}
+2027-01-02T12:23:01.3178061Z env:
+2027-01-02T12:23:01.3179099Z   PAT: ***
+2027-01-02T12:23:01.3180035Z   INPUT_REPOS: cross-repo-issue-policy,Cloud_file
+2027-01-02T12:23:01.3181235Z ##[endgroup]
+2027-01-02T12:23:01.4025344Z   File "<stdin>", line 19
+2027-01-02T12:23:01.4026805Z     q = run(['git', 'log', '--all', '--format=%an|%ae', cwd=d])
+2027-01-02T12:23:01.4028464Z                                                         ^^^^^
+2027-01-02T12:23:01.4029991Z SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?
+2027-01-02T12:23:01.4157913Z ##[error]Process completed with exit code 1.
+===== rewrite/4_Complete job.txt =====
+﻿2027-01-02T12:23:01.4266469Z Cleaning up orphan processes
