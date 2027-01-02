@@ -8,35 +8,43 @@ jobs:
   fetch:
     runs-on: ubuntu-latest
     steps:
-      - name: 取旧 run 日志写回仓库
+      - name: 取旧 run 日志 zip 解压后写回
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python3 - <<'PY'
-          import json, os, urllib.request, urllib.parse, urllib.error, base64
+          import json, os, io, zipfile, urllib.request, urllib.error, base64
           GH = os.environ['GH_TOKEN']
           B = 'https://api.github.com/repos/liuyiming2024/liuyiming2024.github.io'
           hd = {'Authorization': 'token ' + GH, 'Accept': 'application/vnd.github+json',
                 'User-Agent': 'yuanbao'}
           rid, jid = '53296029848', '165050934554'
-          urls = [B + '/actions/jobs/%s/logs' % jid, B + '/actions/runs/%s/logs' % rid]
-          text = ''
-          for u in urls:
+          raw = None
+          for u in [B + '/actions/jobs/%s/logs' % jid, B + '/actions/runs/%s/logs' % rid]:
               try:
                   with urllib.request.urlopen(urllib.request.Request(u, headers=hd), timeout=60) as x:
-                      text = x.read().decode(errors='replace')
-                  print('取到日志:', u.rsplit('/', 2)[-2], len(text), '字节')
-                  break
+                      raw = x.read()
+                  print('取到日志:', len(raw), '字节'); break
               except urllib.error.HTTPError as e:
-                  print('尝试失败', e.code, u.rsplit('/', 2)[-2])
-          if not text:
+                  print('尝试失败', e.code)
+          if not raw:
               print('::error::旧日志未能取回'); raise SystemExit(1)
-          body = {'message': 'chore: 写回旧统计日志（不重扫）',
+          z = zipfile.ZipFile(io.BytesIO(raw))
+          pick = [n for n in z.namelist() if '枚举' in n or ('count' in n and n.endswith('.txt'))]
+          print('zip 内文件:', z.namelist())
+          text = ''
+          for n in pick:
+              text += '===== %s =====\n' % n + z.read(n).decode(errors='replace')
+          body = {'message': 'chore: 写回旧统计日志正文（解压）',
                   'content': base64.b64encode(text.encode()).decode(),
                   'author': {'name': 'AI', 'email': 'ai@users.noreply.github.com'},
                   'committer': {'name': 'AI', 'email': 'ai@users.noreply.github.com'}}
-          req = urllib.request.Request(B + '/contents/_gitee-count-from-log.txt',
-              data=json.dumps(body).encode(), method='PUT',
+          f = B + '/contents/_gitee-count-from-log.txt'
+          try:
+              with urllib.request.urlopen(urllib.request.Request(f, headers=hd), timeout=25) as x:
+                  body['sha'] = json.load(x)['sha']
+          except urllib.error.HTTPError: pass
+          req = urllib.request.Request(f, data=json.dumps(body).encode(), method='PUT',
               headers={**hd, 'Content-Type': 'application/json'})
-          with urllib.request.urlopen(req, timeout=30) as x: print('写回', x.status)
+          with urllib.request.urlopen(req, timeout=30) as x: print('写回', x.status, len(text), '字符')
           PY
